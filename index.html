@@ -182,6 +182,15 @@ dialog[open]{animation:dlg-in .22s ease-out}
 .gate{position:fixed;inset:0;z-index:40;background:var(--hero);background-image:var(--hero-grad);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .gate-card{background:var(--surface);color:var(--ink);border-radius:18px;width:min(420px,100%);box-shadow:0 14px 34px -18px rgba(8,12,44,.8)}
 .gate-brand{font-family:var(--display);font-weight:800;color:var(--brand);font-size:1.05rem}
+.gate-opt{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:14px;width:100%;transition:border-color .15s ease,transform .12s ease}
+.gate-opt:hover{border-color:var(--brand)}
+.gate-opt:active{transform:scale(.98)}
+.gate-opt b{font-family:var(--display);font-weight:800;font-size:1.1rem;color:var(--brand)}
+.gate-opt span{color:var(--muted);font-size:.9rem}
+.near-row{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn-ghost[aria-pressed="true"]{background:var(--pick);color:var(--pick-ink);border-color:var(--pick)}
+.mode-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:.85rem;flex-wrap:wrap}
+.mode-bar button{border:0;background:transparent;color:var(--brand);font-weight:600;text-decoration:underline;padding:4px}
 @media (max-width:420px){
   .grid2{grid-template-columns:1fr}
   .visit{grid-template-columns:1fr auto}
@@ -210,17 +219,16 @@ dialog[open]{animation:dlg-in .22s ease-out}
       <button class="btn btn-pick" id="btn-spin" type="button">Elegir al azar</button>
     </div>
     <div class="hero-opts">
-      <label for="pick-zone">Zona
+      <label for="pick-zone">De qué zona
         <select id="pick-zone"><option value="">Cualquiera</option></select>
       </label>
-      <label for="pick-recent"><input type="checkbox" id="pick-recent"> Saltar los visitados en los últimos 30 días</label>
       <div class="near">
-        <label for="near-sel">Estoy en
-          <select id="near-sel"><option value="">Sin filtrar por distancia</option><option value="gps">Mi ubicación actual (GPS)</option><option value="coords">Mis coordenadas…</option></select>
-        </label>
-        <input id="near-coords" type="text" autocomplete="off" placeholder="Pega tus coordenadas (8.9824, -79.5199) o el enlace largo de Maps" aria-label="Mis coordenadas" hidden>
+        <span class="near-row">Filtrados por:
+          <button class="btn btn-ghost btn-small" id="btn-gps" type="button" aria-pressed="false">Mi ubicación actual (GPS)</button>
+        </span>
         <span class="near-info" id="near-info" hidden></span>
       </div>
+      <label for="pick-recent"><input type="checkbox" id="pick-recent"> Saltar los visitados en los últimos 30 días</label>
     </div>
   </section>
 
@@ -256,6 +264,11 @@ dialog[open]{animation:dlg-in .22s ease-out}
     <div id="visits"></div>
     <p class="state" id="visits-state"></p>
   </section>
+
+  <div class="mode-bar" id="mode-bar" hidden>
+    <span id="mode-label"></span>
+    <button type="button" id="btn-mode">Cambiar modo de uso</button>
+  </div>
 </div>
 
 <!-- Restaurante -->
@@ -342,7 +355,13 @@ dialog[open]{animation:dlg-in .22s ease-out}
 
 <!-- Código de acceso -->
 <div class="gate" id="gate" hidden>
-  <form class="dlg gate-card" id="form-gate" novalidate>
+  <div class="dlg gate-card" id="gate-mode">
+    <span class="gate-brand">¿Qué comemos?</span>
+    <h2>¿Cómo quieres usar la app?</h2>
+    <button class="gate-opt" type="button" id="g-shared"><b>Compartir con otras personas</b><span>Con un código de grupo: todos ven la misma lista de restaurantes y las mismas visitas.</span></button>
+    <button class="gate-opt" type="button" id="g-local"><b>Usarla solo yo</b><span>Tus restaurantes y visitas se guardan solo en este teléfono. Nadie más los ve.</span></button>
+  </div>
+  <form class="dlg gate-card" id="form-gate" novalidate hidden>
     <span class="gate-brand">¿Qué comemos?</span>
     <h2>Código de acceso</h2>
     <label class="field" for="g-code"><span>Escribe el código del grupo</span>
@@ -350,6 +369,7 @@ dialog[open]{animation:dlg-in .22s ease-out}
       <small class="err" id="g-err" hidden></small>
     </label>
     <div class="dlg-actions">
+      <button class="btn" type="button" id="g-back">Volver</button>
       <span class="right"><button class="btn btn-primary" type="submit" id="g-enter">Entrar</button></span>
     </div>
   </form>
@@ -375,7 +395,7 @@ var visits = [];                   // {id,restaurantId,date,amount,consumo,ratin
 var ui = { tab:"lista", q:"", vq:"", filter:"todos", pick:null, spinning:false };
 var RADIUS_KM = 5;
 var editRestId = null, editVisitId = null, starValue = 0, deleteArmed = null;
-var gpsPos = null, gpsMsg = "";
+var gpsOn = false, gpsPos = null, gpsMsg = "";
 
 /* ---------- helpers ---------- */
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -428,27 +448,29 @@ function restPos(r){
   if(z) for(var i = 0; i < ZONES.length; i++) if(z.indexOf(ZONES[i].k) >= 0) return { lat:ZONES[i].lat, lng:ZONES[i].lng, approx:true };
   return null;
 }
-function nearRef(){
-  var v = $("near-sel").value;
-  if(!v) return null;
-  if(v === "gps") return gpsPos;
-  if(v === "coords"){ var c = parseCoords($("near-coords").value); return (c.empty || c.error) ? null : { lat:c.lat, lng:c.lng }; }
-  for(var i = 0; i < ZONES.length; i++) if(ZONES[i].k === v) return ZONES[i];
-  return null;
+function nearRef(){ return gpsOn ? gpsPos : null; }
+function setFilter(f){
+  ui.filter = f;
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-filter]"), function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-filter") === f ? "true" : "false"); });
 }
-/* Ubicación actual del teléfono (solo en la versión web propia). */
+function saveNear(){ try{ localStorage.setItem("qc-near", JSON.stringify({ gps:gpsOn })); }catch(e){} }
+/* Ubicación actual del teléfono. Al obtenerla, la lista queda filtrada a 5 km. */
 function askGps(){
-  gpsPos = null;
-  if(!navigator.geolocation){ gpsMsg = "Este dispositivo no permite leer la ubicación. Elige una zona o pega tus coordenadas."; renderNear(); renderList(); return; }
+  gpsOn = true; gpsPos = null; saveNear();
+  if(!navigator.geolocation){ gpsMsg = "Este dispositivo no permite leer la ubicación."; renderNear(); renderList(); return; }
   gpsMsg = "Buscando tu ubicación…"; renderNear(); renderList();
   navigator.geolocation.getCurrentPosition(function(p){
-    gpsPos = { lat:p.coords.latitude, lng:p.coords.longitude };
+    if(!gpsOn) return;
+    gpsPos = { lat:p.coords.latitude, lng:p.coords.longitude, acc:typeof p.coords.accuracy === "number" ? p.coords.accuracy : null };
+    setFilter("cerca"); setTab("lista");
     renderNear(); renderList();
   }, function(){
-    gpsMsg = "No se pudo leer tu ubicación. Revisa el permiso de ubicación, o elige una zona o pega tus coordenadas.";
+    if(!gpsOn) return;
+    gpsMsg = "No se pudo leer tu ubicación. Revisa que la ubicación del teléfono esté encendida y que el navegador tenga permiso.";
     renderNear(); renderList();
-  }, { enableHighAccuracy:true, timeout:15000, maximumAge:60000 });
+  }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
 }
+function stopGps(){ gpsOn = false; gpsPos = null; gpsMsg = ""; saveNear(); renderNear(); renderList(); }
 function distTo(r, ref){ var p = restPos(r); return p ? { km:distKm(ref, p), approx:p.approx } : null; }
 function fmtTime(t){ var m = /^(\d{2}):(\d{2})$/.exec(t || ""); if(!m) return ""; var h = Number(m[1]); return ((h % 12) || 12) + ":" + m[2] + (h < 12 ? " a. m." : " p. m."); }
 function nowTime(){ var d = new Date(); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
@@ -468,20 +490,21 @@ function fail(e){ console.error(e); toast(e && e.code === "quota_exceeded" ? "El
 function renderAll(){ renderCounts(); renderZones(); renderNear(); renderHero(); renderList(); renderVisits(); }
 
 function renderNear(){
-  var sel = $("near-sel"), info = $("near-info"), chip = $("chip-cerca"), ref = nearRef();
-  $("near-coords").hidden = sel.value !== "coords";
+  var info = $("near-info"), chip = $("chip-cerca"), ref = nearRef();
+  $("btn-gps").setAttribute("aria-pressed", gpsOn ? "true" : "false");
   chip.hidden = !ref;
-  if(!ref && ui.filter === "cerca"){ ui.filter = "todos"; Array.prototype.forEach.call(document.querySelectorAll(".chip[data-filter]"), function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-filter") === "todos" ? "true" : "false"); }); }
-  if(!ref){
-    if(sel.value === "gps"){ info.hidden = false; info.textContent = gpsMsg; return; }
-    info.hidden = sel.value !== "coords" || !$("near-coords").value.trim();
-    if(!info.hidden) info.textContent = "No reconozco esas coordenadas. Usa el formato 8.9824, -79.5199.";
-    return;
+  if(!ref && ui.filter === "cerca") setFilter("todos");
+  if(!ref){ info.hidden = !gpsOn; if(gpsOn) info.textContent = gpsMsg; return; }
+  var inside = 0, approx = 0, unknown = 0;
+  restaurants.forEach(function(r){ if(!r.enabled) return; var d = distTo(r, ref); if(!d) unknown++; else if(d.km <= RADIUS_KM){ inside++; if(d.approx) approx++; } });
+  var t = inside + (inside === 1 ? " restaurante activo" : " restaurantes activos") + " a " + RADIUS_KM + " km o menos. El sorteo elige solo entre ellos.";
+  if(approx) t += " " + approx + (approx === 1 ? " está ubicado" : " están ubicados") + " por su zona, no por GPS (aprox.).";
+  if(unknown) t += " " + unknown + (unknown === 1 ? " sin ubicación queda fuera." : " sin ubicación quedan fuera.");
+  if(ref.acc !== null && ref.acc !== undefined){
+    t += ref.acc > 500 ? " Ojo: el teléfono dio una ubicación poco precisa (±" + (ref.acc / 1000).toFixed(1) + " km); enciende la ubicación precisa y vuelve a tocar el botón." : " Precisión de tu ubicación: ±" + Math.round(ref.acc) + " m.";
   }
-  var inside = 0, unknown = 0;
-  restaurants.forEach(function(r){ if(!r.enabled) return; var d = distTo(r, ref); if(!d) unknown++; else if(d.km <= RADIUS_KM) inside++; });
   info.hidden = false;
-  info.textContent = inside + (inside === 1 ? " restaurante activo" : " restaurantes activos") + " a " + RADIUS_KM + " km o menos. El sorteo elige solo entre ellos." + (unknown ? " " + unknown + (unknown === 1 ? " sin ubicación queda fuera." : " sin ubicación quedan fuera.") : "");
+  info.textContent = t;
 }
 
 function renderCounts(){
@@ -809,12 +832,7 @@ $("tab-lista").addEventListener("click", function(){ setTab("lista"); });
 $("tab-visitas").addEventListener("click", function(){ setTab("visitas"); });
 $("q").addEventListener("input", function(e){ ui.q = e.target.value; renderList(); });
 $("vq").addEventListener("input", function(e){ ui.vq = e.target.value; renderVisits(); });
-function nearChanged(){
-  try{ localStorage.setItem("qc-near", JSON.stringify({ sel:$("near-sel").value, coords:$("near-coords").value })); }catch(e){}
-  renderNear(); renderList();
-}
-$("near-sel").addEventListener("change", function(){ nearChanged(); if($("near-sel").value === "coords") $("near-coords").focus(); if($("near-sel").value === "gps") askGps(); });
-$("near-coords").addEventListener("input", nearChanged);
+$("btn-gps").addEventListener("click", function(){ if(gpsOn) stopGps(); else askGps(); });
 $("btn-add").addEventListener("click", function(){ if(!db){ toast("Los datos aún no están disponibles."); return; } openRest(null); });
 $("btn-add-visit").addEventListener("click", function(){ if(!db){ toast("Los datos aún no están disponibles."); return; } openVisit(null, null); });
 $("form-rest").addEventListener("submit", saveRest);
@@ -829,7 +847,7 @@ document.addEventListener("click", function(e){
   var t = e.target;
   if(t.closest("#btn-spin")){ spin(); return; }
   var chip = t.closest(".chip[data-filter]");
-  if(chip){ ui.filter = chip.getAttribute("data-filter"); Array.prototype.forEach.call(document.querySelectorAll(".chip[data-filter]"), function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); }); renderList(); return; }
+  if(chip){ setFilter(chip.getAttribute("data-filter")); renderList(); return; }
   var closer = t.closest("[data-close]");
   if(closer){ closer.closest("dialog").close(); return; }
   var a = t.closest("[data-action]");
@@ -847,25 +865,40 @@ Array.prototype.forEach.call(document.querySelectorAll("dialog"), function(d){
   d.addEventListener("click", function(e){ if(e.target === d) d.close(); });
 });
 
-/* ---------- datos (Firebase, con código de acceso) ----------
-   Los datos del grupo viven en groups/{código}/restaurants y groups/{código}/visits,
-   con los mismos nombres de colecciones y campos de siempre. */
+/* ---------- datos ----------
+   Modo compartido: Firebase, en groups/{código}/restaurants y groups/{código}/visits.
+   Modo local: en este dispositivo (localStorage "qc-local").
+   En los dos, los mismos nombres de colecciones y campos de siempre. */
 var fs = null;
 var CODE_RE = /^[A-Za-z0-9_-]{4,40}$/;
-function savedCode(){ try{ return localStorage.getItem("qc-code") || ""; }catch(e){ return ""; } }
+function lsGet(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function showMode(){ $("form-gate").hidden = true; $("gate-mode").hidden = false; $("gate").hidden = false; }
 function showGate(msg){
   var err = $("g-err");
   err.hidden = !msg; err.textContent = msg || "";
   $("g-enter").disabled = false;
-  $("gate").hidden = false;
+  $("gate-mode").hidden = true; $("form-gate").hidden = false; $("gate").hidden = false;
   try{ $("g-code").focus(); }catch(e){}
+}
+function setModeBar(text){ $("mode-label").textContent = text; $("mode-bar").hidden = false; }
+function initFirebase(){
+  if(fs) return true;
+  var cfg = window.QC_FIREBASE_CONFIG;
+  try{
+    if(!window.firebase || !cfg || !cfg.projectId) throw new Error("Falta la configuración de Firebase");
+    if(!firebase.apps.length) firebase.initializeApp(cfg);
+    fs = firebase.firestore();
+    return true;
+  }catch(e){ console.error(e); return false; }
 }
 function tryCode(code, fromSaved){
   if(!CODE_RE.test(code)){ showGate(fromSaved ? "" : "Ese código no es válido."); return; }
   $("g-enter").disabled = true;
   fs.collection("groups").doc(code).get().then(function(snap){
-    if(!snap.exists){ try{ localStorage.removeItem("qc-code"); }catch(e){} showGate(fromSaved ? "" : "Código incorrecto. Revísalo y vuelve a intentarlo."); return; }
-    try{ localStorage.setItem("qc-code", code); }catch(e){}
+    if(!snap.exists){ lsDel("qc-code"); showGate(fromSaved ? "" : "Código incorrecto. Revísalo y vuelve a intentarlo."); return; }
+    lsSet("qc-code", code); lsSet("qc-mode", "shared");
     $("gate").hidden = true;
     return seedIfEmpty(code).then(function(){ connect(code); });
   }).catch(function(e){
@@ -874,6 +907,12 @@ function tryCode(code, fromSaved){
   });
 }
 $("form-gate").addEventListener("submit", function(ev){ ev.preventDefault(); if(fs) tryCode($("g-code").value.trim().toUpperCase(), false); });
+$("g-shared").addEventListener("click", function(){
+  if(initFirebase()) showGate(""); else showGate("No se pudo conectar con el servicio para compartir. Revisa tu conexión.");
+});
+$("g-local").addEventListener("click", function(){ lsSet("qc-mode", "local"); $("gate").hidden = true; startLocal(); });
+$("g-back").addEventListener("click", showMode);
+$("btn-mode").addEventListener("click", function(){ lsDel("qc-mode"); lsDel("qc-code"); location.reload(); });
 
 /* Carga inicial: si el grupo todavía no tiene restaurantes, copia la lista
    inicial (datos-iniciales.js) con sus mismos ids. Si ya hay datos, no toca nada. */
@@ -890,13 +929,45 @@ function seedIfEmpty(code){
   }).catch(function(e){ console.error(e); });
 }
 
-function connect(code){
-  var root = fs.collection("groups").doc(code);
-  var slowTimer = setTimeout(function(){ if(!got.r){ status = "slow"; renderAll(); } }, 10000);
-  db = {
-    collection:function(name){ return root.collection(name); },
-    doc:function(path){ var a = String(path).split("/"); return root.collection(a[0]).doc(a[1]); }
+/* Almacenamiento local con la misma forma que usa la app (collection, doc, onSnapshot). */
+function localDb(){
+  var KEY = "qc-local", data = null, subs = { restaurants:[], visits:[] }, n = 0;
+  function copy(x){ return JSON.parse(JSON.stringify(x)); }
+  try{ data = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){ data = null; }
+  if(!data || typeof data !== "object"){
+    /* Primera vez: lista inicial de restaurantes, sin visitas de nadie. */
+    data = { restaurants:{}, visits:{} };
+    var seed = window.QC_SEED;
+    if(seed && seed.restaurants) seed.restaurants.forEach(function(r){ data.restaurants[r.id] = copy(r.data); });
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){}
+  }
+  if(!data.restaurants) data.restaurants = {};
+  if(!data.visits) data.visits = {};
+  function snap(name){ return { docs:Object.keys(data[name]).map(function(id){ return { id:id, data:function(){ return copy(data[name][id]); } }; }) }; }
+  function commit(name){
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch(e){ return Promise.reject({ code:"quota_exceeded" }); }
+    subs[name].forEach(function(cb){ cb(snap(name)); });
+    return Promise.resolve();
+  }
+  function ref(name, id){ return {
+    id:id,
+    set:function(d){ data[name][id] = copy(d); return commit(name); },
+    update:function(d){ if(!data[name][id]) return Promise.reject(new Error("not-found")); var c = copy(d); for(var k in c) data[name][id][k] = c[k]; return commit(name); },
+    delete:function(){ delete data[name][id]; return commit(name); }
+  }; }
+  function newId(){ return "l" + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6); }
+  return {
+    collection:function(name){ return {
+      doc:function(id){ return ref(name, id || newId()); },
+      onSnapshot:function(cb){ subs[name].push(cb); setTimeout(function(){ cb(snap(name)); }, 0); return function(){}; }
+    }; },
+    doc:function(path){ var a = String(path).split("/"); return ref(a[0], a[1]); }
   };
+}
+
+function listen(){
+  var slowTimer = setTimeout(function(){ if(!got.r){ status = "slow"; renderAll(); } }, 10000);
   db.collection("restaurants").onSnapshot(function(snap){
     restaurants = snap.docs.map(function(d){ var x = d.data() || {}; return { id:d.id, name:String(x.name || "Sin nombre"), zone:String(x.zone || ""), lat:typeof x.lat === "number" ? x.lat : null, lng:typeof x.lng === "number" ? x.lng : null, enabled:x.enabled !== false }; });
     got.r = true; status = "ready"; clearTimeout(slowTimer);
@@ -909,21 +980,34 @@ function connect(code){
     renderAll(); if($("dlg-rest").open) renderRestVisits();
   }, function(e){ console.error(e); got.v = true; renderVisits(); });
 }
+function connect(code){
+  var root = fs.collection("groups").doc(code);
+  db = {
+    collection:function(name){ return root.collection(name); },
+    doc:function(path){ var a = String(path).split("/"); return root.collection(a[0]).doc(a[1]); }
+  };
+  setModeBar("Modo compartido");
+  listen();
+}
+function startLocal(){
+  db = localDb();
+  setModeBar("Modo solo en este teléfono");
+  listen();
+}
 
 function start(){
-  var cfg = window.QC_FIREBASE_CONFIG;
-  try{
-    if(!window.firebase || !cfg || !cfg.projectId) throw new Error("Falta la configuración de Firebase");
-    if(!firebase.apps.length) firebase.initializeApp(cfg);
-    fs = firebase.firestore();
-  }catch(e){ console.error(e); status = "nodb"; renderAll(); return; }
-  var code = savedCode();
-  if(code) tryCode(code, true); else showGate("");
+  var mode = lsGet("qc-mode"), code = lsGet("qc-code");
+  if(mode === "local"){ startLocal(); return; }
+  if(mode === "shared" || code){
+    if(!initFirebase()){ status = "nodb"; renderAll(); setModeBar("Modo compartido"); return; }
+    if(code) tryCode(code, true); else showGate("");
+    return;
+  }
+  showMode();
 }
-$("near-sel").insertAdjacentHTML("beforeend", ZONES.map(function(z){ return '<option value="' + esc(z.k) + '">' + esc(z.label) + '</option>'; }).join(""));
-try{ var saved = JSON.parse(localStorage.getItem("qc-near") || "null"); if(saved){ $("near-sel").value = saved.sel || ""; $("near-coords").value = saved.coords || ""; } }catch(e){}
+try{ var saved = JSON.parse(localStorage.getItem("qc-near") || "null"); if(saved && (saved.gps === true || saved.sel === "gps")) gpsOn = true; }catch(e){}
 renderAll();
-if($("near-sel").value === "gps") askGps();
+if(gpsOn) askGps();
 start();
 })();
 </script>
