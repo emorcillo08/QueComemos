@@ -193,6 +193,22 @@ dialog[open]{animation:dlg-in .22s ease-out}
 .btn-ghost[aria-pressed="true"]{background:var(--pick);color:var(--pick-ink);border-color:var(--pick)}
 .mode-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:.85rem;flex-wrap:wrap}
 .mode-bar button{border:0;background:transparent;color:var(--brand);font-weight:600;text-decoration:underline;padding:4px}
+/* Selección grupal (mesa) */
+.mesa-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--brand);border-radius:var(--r);padding:12px 14px}
+.mesa-banner b{display:block}
+.mesa-banner span{color:var(--muted);font-size:.88rem}
+.mesa-people{display:flex;gap:6px;flex-wrap:wrap}
+.mesa-person{border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:4px 12px;font-size:.88rem;font-weight:600}
+.mesa-person.done{background:color-mix(in srgb,var(--brand) 14%,transparent)}
+.mesa-cand{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.mesa-cand:first-child{border-top:0}
+.mesa-cand-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mesa-vote{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 14px;font-weight:600;font-size:.88rem;min-width:84px}
+.mesa-vote[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--surface)}
+.mesa-win{background:var(--hero);background-image:var(--hero-grad);color:var(--hero-ink);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.mesa-win .pick-name{font-size:clamp(1.8rem,8vw,2.8rem);min-height:0}
+.mesa-tally{display:flex;flex-direction:column;gap:8px}
+.mesa-bar{height:6px;border-radius:3px;background:var(--brand);min-width:2px;margin-top:3px}
 @media (max-width:420px){
   .grid2{grid-template-columns:1fr}
   .visit{grid-template-columns:1fr auto}
@@ -233,6 +249,8 @@ dialog[open]{animation:dlg-in .22s ease-out}
       <label for="pick-recent"><input type="checkbox" id="pick-recent"> Saltar los visitados en los últimos 30 días</label>
     </div>
   </section>
+
+  <div class="mesa-banner" id="mesa-banner" hidden></div>
 
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-lista" aria-selected="true" aria-controls="panel-lista" type="button">Restaurantes</button>
@@ -353,6 +371,11 @@ dialog[open]{animation:dlg-in .22s ease-out}
       </span>
     </div>
   </form>
+</dialog>
+
+<!-- Selección grupal de la mesa -->
+<dialog id="dlg-mesa" aria-label="Selección grupal">
+  <div class="dlg" id="mesa-body"></div>
 </dialog>
 
 <!-- Código de acceso -->
@@ -503,7 +526,7 @@ function toast(msg){ var t = $("toast"); t.textContent = msg; t.hidden = false; 
 function fail(e){ console.error(e); toast(e && e.code === "quota_exceeded" ? "El almacenamiento está lleno. Elimina registros para continuar." : "No se pudo guardar. Revisa tu conexión o tu permiso de edición."); }
 
 /* ---------- render ---------- */
-function renderAll(){ renderCounts(); renderZones(); renderNear(); renderHero(); renderList(); renderVisits(); }
+function renderAll(){ renderCounts(); renderZones(); renderNear(); renderHero(); renderList(); renderVisits(); renderMesaAll(); }
 
 function renderNear(){
   var info = $("near-info"), chip = $("chip-cerca"), ref = nearRef();
@@ -557,7 +580,7 @@ function renderHero(){
     $("pick-eyebrow").textContent = "Sin decidir";
     $("pick-name").textContent = "Que decida la suerte!!";
     $("pick-sub").textContent = "Toca el botón y sale un restaurante al azar de tu lista activa.";
-    acts.innerHTML = '<button class="btn btn-pick" id="btn-spin" type="button">Elegir al azar</button>';
+    acts.innerHTML = '<button class="btn btn-pick" id="btn-spin" type="button">Elegir al azar</button>' + mesaBtn();
     return;
   }
   var vs = visitsOf(r.id).sort(function(a,b){ return a.date < b.date ? 1 : -1; });
@@ -573,7 +596,7 @@ function renderHero(){
   $("pick-sub").textContent = sub.join(" · ");
   acts.innerHTML = '<button class="btn btn-pick" id="btn-spin" type="button">Otro al azar</button>' +
     '<a class="btn btn-ghost" href="' + esc(mapsUrl(r)) + '">' + (hasGps(r) ? "Ir con Maps" : "Buscar en Maps") + '</a>' +
-    '<button class="btn btn-ghost" type="button" data-action="visit" data-id="' + esc(r.id) + '">Fuimos, registrar visita</button>';
+    '<button class="btn btn-ghost" type="button" data-action="visit" data-id="' + esc(r.id) + '">Fuimos, registrar visita</button>' + mesaBtn();
 }
 
 function renderList(){
@@ -1011,6 +1034,293 @@ function localDb(){
   };
 }
 
+/* ---------- selección grupal (solo en mesa compartida) ----------
+   Una selección por mesa, en groups/{código}/sessions/actual:
+   status (lobby | voting | done), hostId, hostName, createdAt,
+   participants {id:{name}}, candidates [restaurantId], poolCount,
+   votes {id:[restaurantId]}, winnerId, tied, closedBy, closedAt.
+   No toca restaurants ni visits. */
+var sessRef = null, sess = null, sessErr = false, gotS = false, mesaCode = "", pidMem = "";
+var MESA_N = 5, MESA_OPEN_MS = 30 * 60 * 1000, MESA_DONE_MS = 3 * 60 * 60 * 1000;
+var mesaUi = { picks:{}, name:lsGet("qc-name"), err:"", busy:false, sid:"", seen:lsGet("qc-mesa-seen") };
+function myId(){
+  if(!pidMem) pidMem = lsGet("qc-pid");
+  if(!pidMem){ pidMem = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); lsSet("qc-pid", pidMem); }
+  return pidMem;
+}
+function sessAge(d){ var t = Date.parse((d && d.createdAt) || ""); return isNaN(t) ? Infinity : Math.abs(Date.now() - t); }
+function sessOpenOf(d){ return !!d && (d.status === "lobby" || d.status === "voting") && sessAge(d) < MESA_OPEN_MS; }
+function sessDoneOf(d){ return !!d && d.status === "done" && sessAge(d) < MESA_DONE_MS; }
+function mesaPeople(d){
+  var p = (d && d.participants) || {};
+  return Object.keys(p).map(function(id){ return { id:id, name:String((p[id] && p[id].name) || "Sin nombre"), voted:!!(d.votes && d.votes[id]) }; })
+    .sort(function(a,b){ return a.name.localeCompare(b.name, "es", { sensitivity:"base" }); });
+}
+function iAmIn(){ return !!(sess && sess.participants && sess.participants[myId()]); }
+function mesaView(){
+  if(sessDoneOf(sess)) return mesaUi.seen === sess.createdAt ? "nueva" : "done";
+  if(!sessOpenOf(sess)) return "nueva";
+  if(!iAmIn()) return "unirme";
+  return sess.status;
+}
+function mesaTally(d){
+  var t = {};
+  (d.candidates || []).forEach(function(id){ t[id] = 0; });
+  Object.keys(d.votes || {}).forEach(function(pid){ (d.votes[pid] || []).forEach(function(id){ if(t.hasOwnProperty(id)) t[id]++; }); });
+  return t;
+}
+function mesaAllVoted(d){ var ids = Object.keys(d.participants || {}); return ids.length > 0 && ids.every(function(id){ return !!(d.votes && d.votes[id]); }); }
+/* Cierra la votación: gana el más votado; si hay empate, lo decide la suerte. */
+function mesaDecide(d, by){
+  var t = mesaTally(d), max = -1, top = [];
+  (d.candidates || []).forEach(function(id){ if(t[id] > max){ max = t[id]; top = [id]; } else if(t[id] === max) top.push(id); });
+  return { status:"done", winnerId:top.length ? top[Math.floor(Math.random() * top.length)] : null, tied:top.length > 1 ? top : [], closedBy:by, closedAt:new Date().toISOString() };
+}
+function mesaBtn(){ return sessRef ? '<button class="btn btn-ghost" id="btn-mesa" type="button">Que decida la mesa</button>' : ""; }
+function restName(id){ var r = byId(id); return r ? r.name : "Restaurante eliminado"; }
+
+function mesaRun(make){
+  if(mesaUi.busy) return;
+  mesaUi.busy = true; renderMesa();
+  make().catch(function(e){ console.error(e); toast("No se pudo actualizar la selección grupal. Revisa tu conexión y vuelve a intentarlo."); })
+    .then(function(){ mesaUi.busy = false; renderMesaAll(); });
+}
+/* Lee la selección y aplica un cambio en una sola operación, para que dos teléfonos no se pisen. */
+function mesaTx(fn){
+  return fs.runTransaction(function(tx){
+    return tx.get(sessRef).then(function(snap){ fn(tx, snap.exists ? (snap.data() || null) : null); });
+  });
+}
+function mesaName(){
+  var inp = $("m-name"), name = String(inp ? inp.value : mesaUi.name).trim().slice(0, 24);
+  mesaUi.name = name;
+  if(!name){ mesaUi.err = "Escribe tu nombre."; renderMesa(); return ""; }
+  mesaUi.err = ""; lsSet("qc-name", name);
+  return name;
+}
+function mesaCreate(){
+  var name = mesaName(); if(!name) return;
+  var me = myId();
+  mesaRun(function(){ return mesaTx(function(tx, d){
+    if(sessOpenOf(d)){ var patch = {}; patch["participants." + me] = { name:name }; tx.update(sessRef, patch); return; }
+    var parts = {}; parts[me] = { name:name };
+    tx.set(sessRef, { status:"lobby", hostId:me, hostName:name, createdAt:new Date().toISOString(), participants:parts, candidates:[], poolCount:0, votes:{}, winnerId:null, tied:[], closedBy:null, closedAt:null });
+  }); });
+}
+function mesaJoin(){
+  var name = mesaName(); if(!name) return;
+  var me = myId();
+  mesaRun(function(){ return mesaTx(function(tx, d){
+    if(!sessOpenOf(d)){ toast("Esa selección grupal ya terminó."); return; }
+    var patch = {}; patch["participants." + me] = { name:name }; tx.update(sessRef, patch);
+  }); });
+}
+function mesaStart(){
+  var p = pool();
+  if(p.length < 2){ toast("Se necesitan al menos 2 restaurantes activos con esos filtros."); return; }
+  var ids = p.map(function(r){ return r.id; }), cands = [];
+  while(cands.length < MESA_N && ids.length) cands.push(ids.splice(Math.floor(Math.random() * ids.length), 1)[0]);
+  mesaRun(function(){ return mesaTx(function(tx, d){
+    if(!d || d.status !== "lobby" || d.hostId !== myId()) return;
+    tx.update(sessRef, { status:"voting", candidates:cands, poolCount:p.length, votes:{} });
+  }); });
+}
+function mesaVote(){
+  var me = myId(), picks = ((sess && sess.candidates) || []).filter(function(id){ return !!mesaUi.picks[id]; });
+  mesaRun(function(){ return mesaTx(function(tx, d){
+    if(!d || d.status !== "voting" || !d.participants || !d.participants[me]){ toast("La votación ya se cerró."); return; }
+    var patch = {}, k; patch["votes." + me] = picks;
+    var votes = {}; for(k in (d.votes || {})) votes[k] = d.votes[k]; votes[me] = picks;
+    var after = { candidates:d.candidates, participants:d.participants, votes:votes };
+    if(mesaAllVoted(after)){ var fin = mesaDecide(after, "all"); for(k in fin) patch[k] = fin[k]; }
+    tx.update(sessRef, patch);
+  }); });
+}
+function mesaClose(){
+  mesaRun(function(){ return mesaTx(function(tx, d){
+    if(!d || d.status !== "voting" || d.hostId !== myId()) return;
+    if(!Object.keys(d.votes || {}).length){ toast("Todavía no hay votos."); return; }
+    tx.update(sessRef, mesaDecide(d, "host"));
+  }); });
+}
+function mesaLeave(){
+  var me = myId(), del = firebase.firestore.FieldValue.delete();
+  mesaRun(function(){ return mesaTx(function(tx, d){
+    if(!d || !d.participants || !d.participants[me] || d.status === "done") return;
+    var patch = {}, k; patch["participants." + me] = del; patch["votes." + me] = del;
+    var parts = {}, votes = {};
+    for(k in d.participants) if(k !== me) parts[k] = d.participants[k];
+    for(k in (d.votes || {})) if(k !== me) votes[k] = d.votes[k];
+    var after = { candidates:d.candidates, participants:parts, votes:votes };
+    if(d.status === "voting" && mesaAllVoted(after)){ var fin = mesaDecide(after, "all"); for(k in fin) patch[k] = fin[k]; }
+    tx.update(sessRef, patch);
+  }).then(function(){ if($("dlg-mesa").open) $("dlg-mesa").close(); }); });
+}
+function mesaCancel(){
+  mesaRun(function(){ return mesaTx(function(tx, d){
+    if(!d || d.hostId !== myId() || d.status === "done") return;
+    tx.delete(sessRef);
+  }).then(function(){ if($("dlg-mesa").open) $("dlg-mesa").close(); }); });
+}
+function mesaSeen(){ if(sess){ mesaUi.seen = sess.createdAt; lsSet("qc-mesa-seen", mesaUi.seen); } }
+function mesaOpen(){
+  if(!sessRef) return;
+  if(sessErr){ toast("La selección grupal todavía no está habilitada en esta mesa: faltan las reglas nuevas de Firestore."); return; }
+  if(!gotS){ toast("La mesa todavía está cargando."); return; }
+  mesaUi.err = "";
+  renderMesa();
+  if(!$("dlg-mesa").open) $("dlg-mesa").showModal();
+}
+
+function mesaNameField(){
+  return '<label class="field" for="m-name"><span>Tu nombre en la mesa</span>' +
+    '<input id="m-name" type="text" maxlength="24" autocomplete="off" value="' + esc(mesaUi.name) + '">' +
+    (mesaUi.err ? '<small class="err">' + esc(mesaUi.err) + '</small>' : "") + '</label>';
+}
+function mesaChips(people){
+  return '<div class="mesa-people">' + people.map(function(p){
+    return '<span class="mesa-person' + (p.voted ? " done" : "") + '">' + esc(p.name) + (p.id === myId() ? " (tú)" : "") + '</span>';
+  }).join("") + '</div>';
+}
+function renderMesa(){
+  var body = $("mesa-body");
+  if(!body || !sessRef) return;
+  var v = mesaView(), dis = mesaUi.busy ? " disabled" : "", h = "", people = mesaPeople(sess), host = !!sess && sess.hostId === myId();
+  var hadFocus = document.activeElement && document.activeElement.id === "m-name";
+  if(v === "nueva"){
+    h = '<h2>Que decida la mesa</h2>' +
+      '<p class="note">Mesa ' + esc(mesaCode) + '. Cada persona vota desde su teléfono entre ' + MESA_N + ' restaurantes al azar de la lista activa, con los filtros que tengas puestos al empezar la votación.</p>' +
+      mesaNameField() +
+      '<div class="dlg-actions"><span class="right"><button class="btn" type="button" data-close>Cancelar</button>' +
+      '<button class="btn btn-primary" type="button" data-mesa="create"' + dis + '>Abrir la sala</button></span></div>';
+  } else if(v === "unirme"){
+    h = '<h2>Selección grupal</h2>' +
+      '<p class="note">' + esc(sess.hostName || "Alguien") + ' inició una selección grupal en la mesa ' + esc(mesaCode) + '.</p>' +
+      mesaNameField() +
+      '<h3>Participan (' + people.length + ')</h3>' + mesaChips(people) +
+      '<div class="dlg-actions"><span class="right"><button class="btn" type="button" data-close>Ahora no</button>' +
+      '<button class="btn btn-primary" type="button" data-mesa="join"' + dis + '>Unirme</button></span></div>';
+  } else if(v === "lobby"){
+    h = '<h2>Selección grupal</h2>' +
+      '<p class="note">Mesa ' + esc(mesaCode) + '. Los demás entran con «Unirme» desde su teléfono.</p>' +
+      '<h3>Participan (' + people.length + ')</h3>' + mesaChips(people) +
+      (host
+        ? '<p class="note">Cuando estén todos, empieza la votación. La app propone ' + MESA_N + ' candidatos al azar entre los ' + pool().length + ' restaurantes activos con tus filtros de ahora.</p>' +
+          '<div class="dlg-actions"><button class="btn btn-danger btn-small" type="button" data-mesa="cancel"' + dis + '>Cancelar selección</button>' +
+          '<span class="right"><button class="btn btn-primary" type="button" data-mesa="start"' + dis + '>Empezar la votación</button></span></div>'
+        : '<p class="note">Esperando a que ' + esc(sess.hostName || "quien la inició") + ' empiece la votación…</p>' +
+          '<div class="dlg-actions"><button class="btn btn-danger btn-small" type="button" data-mesa="leave"' + dis + '>Salir</button>' +
+          '<span class="right"><button class="btn" type="button" data-close>Cerrar</button></span></div>');
+  } else if(v === "voting"){
+    var nVoted = people.filter(function(p){ return p.voted; }).length, mine = !!(sess.votes && sess.votes[myId()]);
+    var prog = nVoted + " de " + people.length + (nVoted === 1 ? " ya votó" : " ya votaron");
+    var leftBtn = host ? '<button class="btn btn-danger btn-small" type="button" data-mesa="cancel"' + dis + '>Cancelar selección</button>' : '<button class="btn btn-danger btn-small" type="button" data-mesa="leave"' + dis + '>Salir</button>';
+    var closeBtn = host ? '<button class="btn btn-small" type="button" data-mesa="close"' + dis + '>Cerrar votación</button>' : "";
+    if(!mine){
+      h = '<h2>¿Cuáles te provocan hoy?</h2>' +
+        '<p class="note">Marca todos los que quieras · ' + prog + '</p><div>' +
+        (sess.candidates || []).map(function(id){
+          var r = byId(id); if(!r) return "";
+          var st = statsOf(id), on = !!mesaUi.picks[id];
+          return '<div class="mesa-cand"><span class="mesa-cand-main"><span class="row-name">' + esc(r.name) + '</span>' +
+            '<span class="row-meta">' + esc(r.zone || "Sin zona") + (st.rating !== null ? ' · <span class="stars">★</span> ' + st.rating.toFixed(1) : "") + '</span></span>' +
+            '<button class="mesa-vote" type="button" data-mesa="toggle" data-id="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + (on ? "Sí" : "Hoy no") + '</button></div>';
+        }).join("") + '</div>' +
+        '<div class="dlg-actions">' + leftBtn + '<span class="right">' + closeBtn + '<button class="btn btn-primary" type="button" data-mesa="vote"' + dis + '>Enviar mi voto</button></span></div>';
+    } else {
+      var left = people.filter(function(p){ return !p.voted; }).map(function(p){ return p.name; });
+      h = '<h2>Voto enviado</h2>' +
+        '<p class="note">' + prog + (left.length ? ". Falta: " + esc(left.join(", ")) + "." : ".") + '</p>' + mesaChips(people) +
+        (host ? '<p class="note">Puedes cerrar la votación sin esperar a los que faltan.</p>' : "") +
+        '<div class="dlg-actions">' + (host ? leftBtn : "") + '<span class="right">' + closeBtn + '<button class="btn" type="button" data-close>Cerrar</button></span></div>';
+    }
+  } else {
+    var t = mesaTally(sess), w = sess.winnerId, r = w ? byId(w) : null, nV = Object.keys(sess.votes || {}).length;
+    var sub = [(t[w] || 0) + " de " + nV + (nV === 1 ? " voto" : " votos")];
+    if(r){
+      sub.push(r.zone || "Sin zona registrada");
+      var pst = statsOf(r.id);
+      if(pst.n){
+        sub.push(pst.rating !== null ? "★ " + pst.rating.toFixed(1) + " de 5" : "Sin valoración");
+        sub.push(pst.spend !== null ? money(pst.spend) + " consumo promedio" : "Sin consumo registrado");
+      }
+    }
+    var order = (sess.candidates || []).slice().sort(function(a,b){ return a === w ? -1 : b === w ? 1 : t[b] - t[a]; });
+    var max = Math.max.apply(null, order.map(function(id){ return t[id]; }).concat([1]));
+    h = '<div class="mesa-win"><div class="eyebrow">La mesa eligió</div>' +
+      '<p class="pick-name">' + esc(w ? restName(w) : "Sin resultado") + '</p>' +
+      '<p class="pick-sub">' + esc(sub.join(" · ")) + '</p>' +
+      (r ? '<div class="hero-actions"><a class="btn btn-ghost" href="' + esc(mapsUrl(r)) + '">' + (hasGps(r) ? "Ir con Maps" : "Buscar en Maps") + '</a>' +
+        '<button class="btn btn-ghost" type="button" data-mesa="visit" data-id="' + esc(r.id) + '">Fuimos, registrar visita</button></div>' : "") + '</div>' +
+      ((sess.tied || []).length > 1 ? '<p class="note">Hubo empate entre ' + esc(sess.tied.map(restName).join(", ")) + ' y lo decidió la suerte.</p>' : "") +
+      (sess.closedBy === "host" ? '<p class="note">' + esc(sess.hostName || "Quien la inició") + ' cerró la votación con ' + nV + ' de ' + people.length + ' votos.</p>' : "") +
+      '<h3>Cómo votó la mesa</h3><div class="mesa-tally">' +
+      order.map(function(id){ return '<div><span>' + esc(restName(id)) + ' · ' + t[id] + '</span><div class="mesa-bar" style="width:' + Math.round(t[id] / max * 100) + '%"></div></div>'; }).join("") + '</div>' +
+      '<div class="dlg-actions"><button class="btn btn-small" type="button" data-mesa="again">Votar de nuevo</button>' +
+      '<span class="right"><button class="btn btn-primary" type="button" data-mesa="dismiss">Listo</button></span></div>';
+  }
+  body.innerHTML = h;
+  if(hadFocus && $("m-name")){ var inp = $("m-name"); inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){} }
+}
+function renderMesaBanner(){
+  var el = $("mesa-banner");
+  if(!el) return;
+  var v = sessRef && sess ? mesaView() : "nueva", h = "", people = mesaPeople(sess);
+  if(v === "unirme") h = '<div><b>' + esc(sess.hostName || "Alguien") + ' inició una selección grupal</b><span>' + people.length + (people.length === 1 ? " persona" : " personas") + ' en la sala</span></div><button class="btn btn-primary btn-small" type="button" data-mesa="open">Unirme</button>';
+  else if(v === "lobby") h = '<div><b>Selección grupal en curso</b><span>' + people.length + (people.length === 1 ? " persona" : " personas") + ' en la sala, esperando para empezar</span></div><button class="btn btn-primary btn-small" type="button" data-mesa="open">Volver</button>';
+  else if(v === "voting"){
+    var nVoted = people.filter(function(p){ return p.voted; }).length;
+    h = '<div><b>Votación de la mesa en curso</b><span>' + nVoted + " de " + people.length + (nVoted === 1 ? " ya votó" : " ya votaron") + '</span></div><button class="btn btn-primary btn-small" type="button" data-mesa="open">' + (sess.votes && sess.votes[myId()] ? "Ver" : "Votar") + '</button>';
+  }
+  else if(v === "done") h = '<div><b>La mesa eligió: ' + esc(sess.winnerId ? restName(sess.winnerId) : "Sin resultado") + '</b><span>Selección grupal terminada</span></div><button class="btn btn-primary btn-small" type="button" data-mesa="open">Ver resultado</button>';
+  el.hidden = !h;
+  el.innerHTML = h;
+}
+function renderMesaAll(){ renderMesaBanner(); if($("dlg-mesa") && $("dlg-mesa").open) renderMesa(); }
+function mesaClick(e){
+  var a = e.target.closest("[data-mesa]");
+  if(!a) return;
+  var act = a.getAttribute("data-mesa"), id = a.getAttribute("data-id");
+  if(act === "open") mesaOpen();
+  else if(act === "create") mesaCreate();
+  else if(act === "join") mesaJoin();
+  else if(act === "start") mesaStart();
+  else if(act === "toggle"){ mesaUi.picks[id] = !mesaUi.picks[id]; renderMesa(); }
+  else if(act === "vote") mesaVote();
+  else if(act === "close") mesaClose();
+  else if(act === "leave") mesaLeave();
+  else if(act === "cancel") mesaCancel();
+  else if(act === "visit"){ $("dlg-mesa").close(); openVisit(id, null); }
+  else if(act === "again"){ mesaSeen(); mesaUi.err = ""; renderMesaAll(); }
+  else if(act === "dismiss"){ mesaSeen(); $("dlg-mesa").close(); renderMesaBanner(); }
+}
+$("mesa-body").addEventListener("click", mesaClick);
+$("mesa-banner").addEventListener("click", mesaClick);
+$("mesa-body").addEventListener("input", function(e){ if(e.target.id === "m-name") mesaUi.name = e.target.value; });
+$("mesa-body").addEventListener("keydown", function(e){
+  if(e.key !== "Enter" || e.target.id !== "m-name") return;
+  e.preventDefault();
+  if(mesaView() === "unirme") mesaJoin(); else mesaCreate();
+});
+$("hero-actions").addEventListener("click", function(e){ if(e.target.closest("#btn-mesa")) mesaOpen(); });
+function mesaConnect(root, code){
+  mesaCode = code;
+  sessRef = root.collection("sessions").doc("actual");
+  sessRef.onSnapshot(function(snap){
+    var before = sess ? sess.createdAt + "|" + sess.status : "";
+    sess = snap.exists ? (snap.data() || null) : null;
+    sessErr = false;
+    if((sess ? sess.createdAt : "") !== mesaUi.sid){ mesaUi.sid = sess ? sess.createdAt : ""; mesaUi.picks = {}; }
+    var after = sess ? sess.createdAt + "|" + sess.status : "";
+    if(gotS && after !== before && sess && iAmIn() && !$("dlg-mesa").open){
+      if(sess.status === "voting" && sessOpenOf(sess)) toast("Empezó la votación de la mesa.");
+      else if(sessDoneOf(sess)) toast("La mesa eligió: " + (sess.winnerId ? restName(sess.winnerId) : "sin resultado"));
+    }
+    gotS = true;
+    renderMesaAll();
+  }, function(e){ console.error(e); sessErr = true; gotS = true; sess = null; renderMesaAll(); });
+}
+
 function listen(){
   var slowTimer = setTimeout(function(){ if(!got.r){ status = "slow"; renderAll(); } }, 10000);
   db.collection("restaurants").onSnapshot(function(snap){
@@ -1032,6 +1342,7 @@ function connect(code){
     doc:function(path){ var a = String(path).split("/"); return root.collection(a[0]).doc(a[1]); }
   };
   setModeBar("Modo compartido");
+  mesaConnect(root, code);
   listen();
 }
 function startLocal(){
