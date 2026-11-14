@@ -360,6 +360,7 @@ dialog[open]{animation:dlg-in .22s ease-out}
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="datos-iniciales.js"></script>
 <script>
 (function(){
 "use strict";
@@ -866,13 +867,28 @@ function tryCode(code, fromSaved){
     if(!snap.exists){ try{ localStorage.removeItem("qc-code"); }catch(e){} showGate(fromSaved ? "" : "Código incorrecto. Revísalo y vuelve a intentarlo."); return; }
     try{ localStorage.setItem("qc-code", code); }catch(e){}
     $("gate").hidden = true;
-    connect(code);
+    return seedIfEmpty(code).then(function(){ connect(code); });
   }).catch(function(e){
     console.error(e);
     showGate("No se pudo comprobar el código. Revisa tu conexión y vuelve a intentarlo.");
   });
 }
 $("form-gate").addEventListener("submit", function(ev){ ev.preventDefault(); if(fs) tryCode($("g-code").value.trim().toUpperCase(), false); });
+
+/* Carga inicial: si el grupo todavía no tiene restaurantes, copia la lista
+   inicial (datos-iniciales.js) con sus mismos ids. Si ya hay datos, no toca nada. */
+function seedIfEmpty(code){
+  var seed = window.QC_SEED;
+  if(!seed || !seed.restaurants || !seed.restaurants.length) return Promise.resolve();
+  var root = fs.collection("groups").doc(code);
+  return root.collection("restaurants").limit(1).get().then(function(q){
+    if(!q.empty) return;
+    var batch = fs.batch();
+    seed.restaurants.forEach(function(r){ batch.set(root.collection("restaurants").doc(r.id), r.data); });
+    (seed.visits || []).forEach(function(v){ batch.set(root.collection("visits").doc(v.id), v.data); });
+    return batch.commit();
+  }).catch(function(e){ console.error(e); });
+}
 
 function connect(code){
   var root = fs.collection("groups").doc(code);
