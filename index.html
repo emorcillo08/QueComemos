@@ -179,7 +179,8 @@ dialog[open]{animation:dlg-in .22s ease-out}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:calc(100% - 32px);z-index:50}
 #toast[hidden]{display:none}
 /* Código de acceso */
-.gate{position:fixed;inset:0;z-index:40;background:var(--hero);background-image:var(--hero-grad);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.gate{position:fixed;inset:0;z-index:40;background:var(--hero);background-image:var(--hero-grad);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px;overflow:auto}
+.gate-logo{width:128px;height:128px;flex:none;filter:drop-shadow(0 12px 22px rgba(8,12,44,.45))}
 .gate-card{background:var(--surface);color:var(--ink);border-radius:18px;width:min(420px,100%);box-shadow:0 14px 34px -18px rgba(8,12,44,.8)}
 .gate-brand{font-family:var(--display);font-weight:800;color:var(--brand);font-size:1.05rem}
 .gate-opt{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:14px;width:100%;transition:border-color .15s ease,transform .12s ease}
@@ -187,6 +188,7 @@ dialog[open]{animation:dlg-in .22s ease-out}
 .gate-opt:active{transform:scale(.98)}
 .gate-opt b{font-family:var(--display);font-weight:800;font-size:1.1rem;color:var(--brand)}
 .gate-opt span{color:var(--muted);font-size:.9rem}
+.gate-link{border:0;background:transparent;color:var(--brand);font-weight:600;text-decoration:underline;padding:4px;align-self:flex-start}
 .near-row{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 .btn-ghost[aria-pressed="true"]{background:var(--pick);color:var(--pick-ink);border-color:var(--pick)}
 .mode-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:.85rem;flex-wrap:wrap}
@@ -355,22 +357,37 @@ dialog[open]{animation:dlg-in .22s ease-out}
 
 <!-- Código de acceso -->
 <div class="gate" id="gate" hidden>
+  <img class="gate-logo" src="icon-512.png" alt="Logo de ¿Qué comemos?" width="128" height="128">
   <div class="dlg gate-card" id="gate-mode">
     <span class="gate-brand">¿Qué comemos?</span>
     <h2>¿Cómo quieres usar la app?</h2>
-    <button class="gate-opt" type="button" id="g-shared"><b>Compartir con otras personas</b><span>Con un código de grupo: todos ven la misma lista de restaurantes y las mismas visitas.</span></button>
+    <button class="gate-opt" type="button" id="g-shared"><b>Compartir con otras personas</b><span>Únete a una mesa con su código, por ejemplo para tener la trazabilidad de los restaurantes visitados por la familia.</span></button>
     <button class="gate-opt" type="button" id="g-local"><b>Usarla solo yo</b><span>Tus restaurantes y visitas se guardan solo en este teléfono. Nadie más los ve.</span></button>
   </div>
   <form class="dlg gate-card" id="form-gate" novalidate hidden>
     <span class="gate-brand">¿Qué comemos?</span>
     <h2>Código de acceso</h2>
-    <label class="field" for="g-code"><span>Escribe el código del grupo</span>
+    <label class="field" for="g-code"><span>Escribe el código de tu mesa</span>
       <input id="g-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40">
       <small class="err" id="g-err" hidden></small>
     </label>
     <div class="dlg-actions">
       <button class="btn" type="button" id="g-back">Volver</button>
       <span class="right"><button class="btn btn-primary" type="submit" id="g-enter">Entrar</button></span>
+    </div>
+    <button class="gate-link" type="button" id="g-new">¿No tienes código? Crear mesa</button>
+  </form>
+  <form class="dlg gate-card" id="form-create" novalidate hidden>
+    <span class="gate-brand">¿Qué comemos?</span>
+    <h2>Crear mesa</h2>
+    <label class="field" for="c-code"><span>Elige el código de tu mesa</span>
+      <input id="c-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40">
+      <small id="c-help">De 4 a 40 letras o números, sin espacios. Compártelo solo con quienes quieras que entren.</small>
+      <small class="err" id="c-err" hidden></small>
+    </label>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="c-back">Volver</button>
+      <span class="right"><button class="btn btn-primary" type="submit" id="c-create">Crear</button></span>
     </div>
   </form>
 </div>
@@ -453,10 +470,9 @@ function setFilter(f){
   ui.filter = f;
   Array.prototype.forEach.call(document.querySelectorAll(".chip[data-filter]"), function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-filter") === f ? "true" : "false"); });
 }
-function saveNear(){ try{ localStorage.setItem("qc-near", JSON.stringify({ gps:gpsOn })); }catch(e){} }
 /* Ubicación actual del teléfono. Al obtenerla, la lista queda filtrada a 5 km. */
 function askGps(){
-  gpsOn = true; gpsPos = null; saveNear();
+  gpsOn = true; gpsPos = null;
   if(!navigator.geolocation){ gpsMsg = "Este dispositivo no permite leer la ubicación."; renderNear(); renderList(); return; }
   gpsMsg = "Buscando tu ubicación…"; renderNear(); renderList();
   navigator.geolocation.getCurrentPosition(function(p){
@@ -470,7 +486,7 @@ function askGps(){
     renderNear(); renderList();
   }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
 }
-function stopGps(){ gpsOn = false; gpsPos = null; gpsMsg = ""; saveNear(); renderNear(); renderList(); }
+function stopGps(){ gpsOn = false; gpsPos = null; gpsMsg = ""; renderNear(); renderList(); }
 function distTo(r, ref){ var p = restPos(r); return p ? { km:distKm(ref, p), approx:p.approx } : null; }
 function fmtTime(t){ var m = /^(\d{2}):(\d{2})$/.exec(t || ""); if(!m) return ""; var h = Number(m[1]); return ((h % 12) || 12) + ":" + m[2] + (h < 12 ? " a. m." : " p. m."); }
 function nowTime(){ var d = new Date(); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
@@ -874,12 +890,32 @@ var CODE_RE = /^[A-Za-z0-9_-]{4,40}$/;
 function lsGet(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-function showMode(){ $("form-gate").hidden = true; $("gate-mode").hidden = false; $("gate").hidden = false; }
+function showMode(){ $("form-gate").hidden = true; $("form-create").hidden = true; $("gate-mode").hidden = false; $("gate").hidden = false; }
+function showCreate(msg){
+  var err = $("c-err");
+  err.hidden = !msg; err.textContent = msg || "";
+  $("c-create").disabled = false;
+  $("gate-mode").hidden = true; $("form-gate").hidden = true; $("form-create").hidden = false; $("gate").hidden = false;
+  try{ $("c-code").focus(); }catch(e){}
+}
+/* Crea la mesa (documento groups/{código}) si el código está libre y entra en ella. */
+function createGroup(code){
+  if(!CODE_RE.test(code)){ showCreate("Usa de 4 a 40 letras o números, sin espacios."); return; }
+  $("c-create").disabled = true;
+  var ref = fs.collection("groups").doc(code);
+  ref.get().then(function(snap){
+    if(snap.exists){ showCreate("Ese código ya está en uso. Elige otro."); return; }
+    return ref.set({ active:true, createdAt:new Date().toISOString() }).then(function(){ tryCode(code, false); });
+  }).catch(function(e){
+    console.error(e);
+    showCreate("No se pudo crear la mesa. Revisa tu conexión y vuelve a intentarlo.");
+  });
+}
 function showGate(msg){
   var err = $("g-err");
   err.hidden = !msg; err.textContent = msg || "";
   $("g-enter").disabled = false;
-  $("gate-mode").hidden = true; $("form-gate").hidden = false; $("gate").hidden = false;
+  $("gate-mode").hidden = true; $("form-create").hidden = true; $("form-gate").hidden = false; $("gate").hidden = false;
   try{ $("g-code").focus(); }catch(e){}
 }
 function setModeBar(text){ $("mode-label").textContent = text; $("mode-bar").hidden = false; }
@@ -912,10 +948,15 @@ $("g-shared").addEventListener("click", function(){
 });
 $("g-local").addEventListener("click", function(){ lsSet("qc-mode", "local"); $("gate").hidden = true; startLocal(); });
 $("g-back").addEventListener("click", showMode);
+$("g-new").addEventListener("click", function(){ showCreate(""); });
+$("c-back").addEventListener("click", function(){ showGate(""); });
+$("form-create").addEventListener("submit", function(ev){ ev.preventDefault(); if(fs) createGroup($("c-code").value.trim().toUpperCase()); });
 $("btn-mode").addEventListener("click", function(){ lsDel("qc-mode"); lsDel("qc-code"); location.reload(); });
 
 /* Carga inicial: si el grupo todavía no tiene restaurantes, copia la lista
-   inicial (datos-iniciales.js) con sus mismos ids. Si ya hay datos, no toca nada. */
+   inicial (datos-iniciales.js) con sus mismos ids. Si ya hay datos, no toca nada.
+   Cada mesa se alimenta con sus propias visitas: las visitas iniciales
+   solo se copian al grupo original (COMIDA2026). */
 function seedIfEmpty(code){
   var seed = window.QC_SEED;
   if(!seed || !seed.restaurants || !seed.restaurants.length) return Promise.resolve();
@@ -924,7 +965,7 @@ function seedIfEmpty(code){
     if(!q.empty) return;
     var batch = fs.batch();
     seed.restaurants.forEach(function(r){ batch.set(root.collection("restaurants").doc(r.id), r.data); });
-    (seed.visits || []).forEach(function(v){ batch.set(root.collection("visits").doc(v.id), v.data); });
+    if(code === "COMIDA2026") (seed.visits || []).forEach(function(v){ batch.set(root.collection("visits").doc(v.id), v.data); });
     return batch.commit();
   }).catch(function(e){ console.error(e); });
 }
@@ -1005,9 +1046,8 @@ function start(){
   }
   showMode();
 }
-try{ var saved = JSON.parse(localStorage.getItem("qc-near") || "null"); if(saved && (saved.gps === true || saved.sel === "gps")) gpsOn = true; }catch(e){}
+try{ localStorage.removeItem("qc-near"); }catch(e){}
 renderAll();
-if(gpsOn) askGps();
 start();
 })();
 </script>
