@@ -890,12 +890,16 @@ var CODE_RE = /^[A-Za-z0-9_-]{4,40}$/;
 function lsGet(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-function showMode(){ $("form-gate").hidden = true; $("form-create").hidden = true; $("gate-mode").hidden = false; $("gate").hidden = false; }
+/* Pantalla de entrada: mientras está abierta, la página de atrás no se desplaza;
+   al cerrarla, la app queda siempre al inicio. */
+function openGate(){ document.documentElement.style.overflow = "hidden"; $("gate").hidden = false; }
+function closeGate(){ $("gate").hidden = true; document.documentElement.style.overflow = ""; window.scrollTo(0, 0); }
+function showMode(){ $("form-gate").hidden = true; $("form-create").hidden = true; $("gate-mode").hidden = false; openGate(); }
 function showCreate(msg){
   var err = $("c-err");
   err.hidden = !msg; err.textContent = msg || "";
   $("c-create").disabled = false;
-  $("gate-mode").hidden = true; $("form-gate").hidden = true; $("form-create").hidden = false; $("gate").hidden = false;
+  $("gate-mode").hidden = true; $("form-gate").hidden = true; $("form-create").hidden = false; openGate();
   try{ $("c-code").focus(); }catch(e){}
 }
 /* Crea la mesa (documento groups/{código}) si el código está libre y entra en ella. */
@@ -915,7 +919,7 @@ function showGate(msg){
   var err = $("g-err");
   err.hidden = !msg; err.textContent = msg || "";
   $("g-enter").disabled = false;
-  $("gate-mode").hidden = true; $("form-create").hidden = true; $("form-gate").hidden = false; $("gate").hidden = false;
+  $("gate-mode").hidden = true; $("form-create").hidden = true; $("form-gate").hidden = false; openGate();
   try{ $("g-code").focus(); }catch(e){}
 }
 function setModeBar(text){ $("mode-label").textContent = text; $("mode-bar").hidden = false; }
@@ -935,7 +939,7 @@ function tryCode(code, fromSaved){
   fs.collection("groups").doc(code).get().then(function(snap){
     if(!snap.exists){ lsDel("qc-code"); showGate(fromSaved ? "" : "Código incorrecto. Revísalo y vuelve a intentarlo."); return; }
     lsSet("qc-code", code); lsSet("qc-mode", "shared");
-    $("gate").hidden = true;
+    closeGate();
     return seedIfEmpty(code).then(function(){ connect(code); });
   }).catch(function(e){
     console.error(e);
@@ -946,7 +950,7 @@ $("form-gate").addEventListener("submit", function(ev){ ev.preventDefault(); if(
 $("g-shared").addEventListener("click", function(){
   if(initFirebase()) showGate(""); else showGate("No se pudo conectar con el servicio para compartir. Revisa tu conexión.");
 });
-$("g-local").addEventListener("click", function(){ lsSet("qc-mode", "local"); $("gate").hidden = true; startLocal(); });
+$("g-local").addEventListener("click", function(){ lsSet("qc-mode", "local"); closeGate(); startLocal(); });
 $("g-back").addEventListener("click", showMode);
 $("g-new").addEventListener("click", function(){ showCreate(""); });
 $("c-back").addEventListener("click", function(){ showGate(""); });
@@ -1047,6 +1051,8 @@ function start(){
   showMode();
 }
 try{ localStorage.removeItem("qc-near"); }catch(e){}
+try{ if("scrollRestoration" in history) history.scrollRestoration = "manual"; }catch(e){}
+window.scrollTo(0, 0);
 renderAll();
 start();
 })();
