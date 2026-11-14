@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cada grupo es un documento cuyo ID es el código de acceso.
+    // Se puede comprobar si un código existe, pero no listar los códigos
+    // ni crear, cambiar o borrar grupos desde la app (solo desde la consola).
+    match /groups/{code} {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+
+      // Datos del grupo: solo restaurants y visits, y solo si el código existe.
+      match /{col}/{docId} {
+        allow read, write: if (col == 'restaurants' || col == 'visits')
+          && exists(/databases/$(database)/documents/groups/$(code));
+      }
+    }
+  }
+}

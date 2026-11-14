@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cargar datos · ¿Qué comemos?</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#EAEFFA;color:#101A4A;margin:0;padding:24px 16px;line-height:1.45}
+main{max-width:520px;margin:0 auto;background:#fff;border:1px solid #CDD6EC;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:1.3rem;margin:0}
+p{margin:0}
+input{font:inherit;border:1px solid #CDD6EC;border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 18px;background:#2434A8;color:#fff;cursor:pointer}
+button[disabled]{opacity:.5;cursor:default}
+#out{font-weight:600;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Cargar datos iniciales</h1>
+  <p>Esta página se usa una sola vez. Copia al grupo los 119 restaurantes y las 3 visitas que ya tenías. Si el grupo ya tiene restaurantes, no hace nada.</p>
+  <label for="code">Código de acceso del grupo</label>
+  <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40">
+  <button id="go" type="button">Cargar datos</button>
+  <p id="out" role="status" aria-live="polite"></p>
+</main>
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="datos-iniciales.js"></script>
+<script>
+(function(){
+"use strict";
+var out = document.getElementById("out"), go = document.getElementById("go");
+function say(t){ out.textContent = t; }
+go.addEventListener("click", function(){
+  var cfg = window.QC_FIREBASE_CONFIG, seed = window.QC_SEED;
+  var code = document.getElementById("code").value.trim().toUpperCase();
+  if(!window.firebase || !cfg || !cfg.projectId){ say("Falta la configuración de Firebase (firebase-config.js)."); return; }
+  if(!seed){ say("No se encontró el archivo datos-iniciales.js."); return; }
+  if(!/^[A-Za-z0-9_-]{4,40}$/.test(code)){ say("Ese código no es válido."); return; }
+  if(!firebase.apps.length) firebase.initializeApp(cfg);
+  var fs = firebase.firestore(), root = fs.collection("groups").doc(code);
+  go.disabled = true; say("Comprobando el código…");
+  root.get().then(function(snap){
+    if(!snap.exists) throw new Error("Ese código no existe en Firebase. Crea primero el grupo en la consola.");
+    return root.collection("restaurants").limit(1).get();
+  }).then(function(q){
+    if(!q.empty) throw new Error("El grupo ya tiene restaurantes. No se cargó nada para no duplicar.");
+    say("Cargando…");
+    var batch = fs.batch();
+    seed.restaurants.forEach(function(r){ batch.set(root.collection("restaurants").doc(r.id), r.data); });
+    seed.visits.forEach(function(v){ batch.set(root.collection("visits").doc(v.id), v.data); });
+    return batch.commit();
+  }).then(function(){
+    say("Listo: " + seed.restaurants.length + " restaurantes y " + seed.visits.length + " visitas cargados. Ya puedes abrir la app.");
+  }).catch(function(e){
+    console.error(e); say(e && e.message ? e.message : "No se pudo cargar. Revisa la conexión y las reglas de Firestore.");
+    go.disabled = false;
+  });
+});
+})();
+</script>
+</body>
+</html>
