@@ -193,9 +193,24 @@ dialog[open]{animation:dlg-in .22s ease-out}
 .btn-ghost[aria-pressed="true"]{background:var(--pick);color:var(--pick-ink);border-color:var(--pick)}
 .mode-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:.85rem;flex-wrap:wrap}
 .mode-bar button{border:0;background:transparent;color:var(--brand);font-weight:600;text-decoration:underline;padding:4px}
-/* Firma */
-.firma{margin:0;text-align:center;color:var(--muted);font-size:.85rem;font-weight:500}
-.firma b{color:var(--brand);font-weight:700}
+/* Firma: logo de Mundi (versión clara u oscura según el modo del teléfono) */
+.firma{margin:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;--lg-disc:#111A3A;--lg-m:#FFFFFF;--lg-ink:#111A3A;--lg-sub:#55607A}
+.firma-symbol{flex:none;display:block}
+.firma-symbol .lg-disc{fill:var(--lg-disc)}
+.firma-symbol .lg-m{fill:var(--lg-m)}
+.firma-symbol .lg-gap{stroke:var(--lg-disc)}
+.firma-name{font-family:var(--display);font-weight:800;font-size:1.3rem;line-height:1;color:var(--lg-ink)}
+.firma-sub{font-weight:700;font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--lg-sub)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .firma{--lg-disc:#FFFFFF;--lg-m:#111A3A;--lg-ink:#FFFFFF;--lg-sub:#AEB7CF} }
+:root[data-theme="dark"] .firma{--lg-disc:#FFFFFF;--lg-m:#111A3A;--lg-ink:#FFFFFF;--lg-sub:#AEB7CF}
+/* Aviso de restaurante parecido (al agregar uno nuevo) */
+.dup{border:1px solid color-mix(in srgb,var(--brand) 40%,transparent);background:color-mix(in srgb,var(--brand) 7%,var(--surface));border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.dup p{margin:0}
+.dup ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dup li{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dup li > span{min-width:0;overflow-wrap:anywhere}
+.dup small{color:var(--muted);font-size:.85rem}
+.dup .btn{flex:none}
 /* Selección grupal (mesa) */
 .mesa-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--brand);border-radius:var(--r);padding:12px 14px}
 .mesa-banner b{display:block}
@@ -263,7 +278,7 @@ dialog[open]{animation:dlg-in .22s ease-out}
   <section class="panel" id="panel-lista" role="tabpanel" aria-labelledby="tab-lista">
     <div class="toolbar">
       <input class="search" id="q" type="search" placeholder="Buscar por nombre o zona" autocomplete="off" aria-label="Buscar restaurante">
-      <button class="btn btn-primary" id="btn-add" type="button">Agregar</button>
+      <button class="btn btn-primary" id="btn-add" type="button">Nuevo restaurante</button>
     </div>
     <div class="chips" role="group" aria-label="Filtrar lista">
       <button class="chip" type="button" data-filter="todos" aria-pressed="true">Todos</button>
@@ -293,7 +308,18 @@ dialog[open]{animation:dlg-in .22s ease-out}
     <button type="button" id="btn-mode">Cambiar modo de uso</button>
   </div>
 
-  <p class="firma">By <b>Mundi</b></p>
+  <div class="firma">
+    <svg class="firma-symbol" viewBox="20 28 268 164" width="56" height="34" aria-hidden="true">
+      <defs><clipPath id="firma-clip"><circle cx="150" cy="110" r="78"></circle></clipPath></defs>
+      <g transform="translate(150 110) rotate(-22)"><ellipse cx="0" cy="0" rx="130" ry="40" fill="none" stroke="#F0642D" stroke-width="8"></ellipse></g>
+      <circle class="lg-disc" cx="150" cy="110" r="78"></circle>
+      <text class="lg-m" x="150" y="143" text-anchor="middle" font-family="'Bricolage Grotesque', system-ui, sans-serif" font-weight="800" font-size="96">M</text>
+      <g clip-path="url(#firma-clip)"><g transform="translate(150 110) rotate(-22)"><path class="lg-gap" d="M -130 0 A 130 40 0 0 0 130 0" fill="none" stroke-width="18"></path></g></g>
+      <g transform="translate(150 110) rotate(-22)"><path d="M -130 0 A 130 40 0 0 0 130 0" fill="none" stroke="#F0642D" stroke-width="8"></path><circle cx="130" cy="0" r="13" fill="#F0642D"></circle></g>
+    </svg>
+    <span class="firma-name">Mundi</span>
+    <span class="firma-sub">Edmundo Morcillo</span>
+  </div>
 </div>
 
 <!-- Restaurante -->
@@ -304,6 +330,7 @@ dialog[open]{animation:dlg-in .22s ease-out}
       <input id="f-name" type="text" maxlength="80" required autocomplete="off">
       <small class="err" id="f-name-err" hidden>Escribe un nombre.</small>
     </label>
+    <div class="dup" id="f-dup" aria-live="polite" hidden></div>
     <label class="field" for="f-zone"><span>Zona o dirección</span>
       <input id="f-zone" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Costa del Este (Plaza Ocean Drive)">
     </label>
@@ -340,9 +367,11 @@ dialog[open]{animation:dlg-in .22s ease-out}
 <dialog id="dlg-visit" aria-labelledby="dv-title">
   <form class="dlg" id="form-visit" novalidate>
     <h2 id="dv-title">Registrar visita</h2>
-    <label class="field" for="v-rest"><span>Restaurante</span>
-      <select id="v-rest" required></select>
-    </label>
+    <div class="field"><span id="v-rest-label">Restaurante</span>
+      <input id="v-rest-q" type="search" placeholder="Buscar por nombre o zona" autocomplete="off" aria-label="Buscar restaurante">
+      <select id="v-rest" required aria-labelledby="v-rest-label"></select>
+      <small id="v-rest-note" hidden></small>
+    </div>
     <div class="grid2">
       <label class="field" for="v-date"><span>Fecha</span>
         <input id="v-date" type="date" required>
@@ -621,7 +650,7 @@ function renderList(){
   note.textContent = rows.length === restaurants.length ? "" : rows.length + " de " + restaurants.length + " restaurantes";
   if(!rows.length){
     list.innerHTML = ""; state.hidden = false;
-    state.textContent = restaurants.length ? "Ningún restaurante coincide con la búsqueda o el filtro." : "La lista está vacía. Usa Agregar para sumar el primer restaurante.";
+    state.textContent = restaurants.length ? "Ningún restaurante coincide con la búsqueda o el filtro." : "La lista está vacía. Usa «Nuevo restaurante» para sumar el primer restaurante.";
     return;
   }
   state.hidden = true;
@@ -761,6 +790,7 @@ function openRest(id){
   $("dr-extra").hidden = !r;
   $("dr-delete").hidden = !r;
   $("dr-delete").textContent = "Eliminar";
+  dupArmed = ""; clearTimeout(dupTimer); $("dr-save").textContent = "Guardar"; $("f-dup").hidden = true; $("f-dup").innerHTML = "";
   if(r){ $("dr-map").href = mapsUrl(r); renderRestVisits(); }
   $("dlg-rest").showModal();
 }
@@ -776,6 +806,65 @@ function renderRestVisits(){
 }
 function resetCoordsHelp(){ var h = $("f-coords-help"); h.className = ""; h.textContent = "Pega las coordenadas o el enlace largo de Google Maps. Sin GPS, el botón de Maps busca por nombre y zona."; }
 
+/* ---------- nombres parecidos (aviso al agregar un restaurante nuevo) ----------
+   Compara el nombre sin artículos, tildes, mayúsculas, espacios ni signos,
+   y también con pequeñas diferencias de escritura. Solo avisa: la persona decide. */
+var NAME_STOP = { el:1, la:1, los:1, las:1, lo:1, un:1, una:1, unos:1, unas:1, de:1, del:1, al:1, y:1, e:1, o:1, en:1, the:1, a:1, an:1, of:1, and:1, n:1, restaurante:1, restaurant:1, rest:1 };
+var dupArmed = "", dupTimer = null;
+function nameTokens(s){
+  var w = norm(s).replace(/['’`´.]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  var core = w.filter(function(x){ return !NAME_STOP[x]; });
+  return core.length ? core : w;
+}
+function dupKey(s){ return nameTokens(s).join(" "); }
+function editDist(a, b){
+  var d = [], i, j;
+  for(i = 0; i <= a.length; i++) d[i] = [i];
+  for(j = 1; j <= b.length; j++) d[0][j] = j;
+  for(i = 1; i <= a.length; i++) for(j = 1; j <= b.length; j++){
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    if(i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+  }
+  return d[a.length][b.length];
+}
+function nameSim(a, b){ var n = Math.max(a.length, b.length); return n ? 1 - editDist(a, b) / n : 1; }
+/* 1 = mismo nombre; 0.9 = todas las palabras del más corto están en el otro;
+   0.85 = uno empieza igual que el otro; 0.8 o más = escritura muy parecida; 0 = distinto. */
+function nameScore(aT, bT){
+  var a = aT.join(""), b = bT.join("");
+  if(!a || !b) return 0;
+  if(a === b) return 1;
+  var sw = a.length <= b.length, sT = sw ? aT : bT, lT = sw ? bT : aT, s = sw ? a : b, l = sw ? b : a;
+  if(s.length >= 3 && sT.every(function(w){ return lT.some(function(x){ return x === w || (w.length >= 5 && x.length >= 5 && nameSim(w, x) >= 0.8); }); })) return 0.9;
+  if(s.length >= 4 && l.indexOf(s) === 0) return 0.85;
+  var sim = nameSim(a, b);
+  return s.length >= 4 && sim >= 0.8 ? sim : 0;
+}
+function similarRests(name){
+  var t = nameTokens(name);
+  if(!t.length) return [];
+  return restaurants.map(function(r){ return { r:r, s:nameScore(t, nameTokens(r.name)) }; })
+    .filter(function(x){ return x.s > 0; })
+    .sort(function(a, b){ return b.s - a.s || a.r.name.localeCompare(b.r.name, "es", { sensitivity:"base" }); })
+    .map(function(x){ return x.r; });
+}
+function renderDup(){
+  var box = $("f-dup"), key = dupKey($("f-name").value), list = editRestId ? [] : similarRests($("f-name").value);
+  if(dupArmed && (dupArmed !== key || !list.length)) dupArmed = "";
+  $("dr-save").textContent = dupArmed ? "Sí, es nuevo: guardar" : "Guardar";
+  if(!list.length){ box.hidden = true; box.innerHTML = ""; return; }
+  var top = list.slice(0, 3);
+  box.innerHTML = '<p><b>' + (list.length === 1 ? "Ya hay un restaurante parecido en la lista:" : "Ya hay restaurantes parecidos en la lista:") + '</b></p>' +
+    '<ul>' + top.map(function(r){
+      var meta = [r.zone, r.enabled ? "" : "deshabilitado"].filter(Boolean).join(" · ");
+      return '<li><span><b>' + esc(r.name) + '</b>' + (meta ? ' <small>· ' + esc(meta) + '</small>' : "") + '</span>' +
+        '<button class="btn btn-small" type="button" data-dup="' + esc(r.id) + '">Es este</button></li>';
+    }).join("") + '</ul>' +
+    (list.length > top.length ? '<p class="note">Y ' + (list.length - top.length) + ' más con nombre parecido.</p>' : "") +
+    '<p>' + (dupArmed ? '<b>¿Seguro que es un restaurante nuevo?</b> Si lo es, toca «Sí, es nuevo: guardar».' : 'Si es el mismo, toca «Es este» para abrirlo. Si es otro restaurante, puedes guardarlo.') + '</p>';
+  box.hidden = false;
+}
+
 function saveRest(ev){
   ev.preventDefault();
   if(!db) return;
@@ -783,6 +872,7 @@ function saveRest(ev){
   if(!name){ $("f-name-err").hidden = false; $("f-name").focus(); return; }
   var c = parseCoords($("f-coords").value);
   if(c.error){ var h = $("f-coords-help"); h.className = "err"; h.textContent = "No reconozco esas coordenadas. Usa el formato 8.9824, -79.5199 o el enlace largo de Google Maps (los enlaces cortos maps.app.goo.gl no traen coordenadas)."; $("f-coords").focus(); return; }
+  if(!editRestId){ clearTimeout(dupTimer); if(similarRests(name).length && dupArmed !== dupKey(name)){ dupArmed = dupKey(name); renderDup(); try{ $("f-dup").scrollIntoView({ block:"nearest" }); }catch(e){} return; } }
   var data = { name:name, zone:$("f-zone").value.trim(), lat:c.empty ? null : c.lat, lng:c.empty ? null : c.lng, enabled:$("f-enabled").checked };
   var btn = $("dr-save"); btn.disabled = true;
   var p;
@@ -829,6 +919,7 @@ function openVisit(restId, visitId){
   var opts = restaurants.slice().sort(function(a,b){ return a.name.localeCompare(b.name, "es", { sensitivity:"base" }); });
   sel.innerHTML = '<option value="">Elige un restaurante</option>' + opts.map(function(r){ return '<option value="' + esc(r.id) + '">' + esc(r.name) + (r.zone ? " · " + esc(r.zone) : "") + '</option>'; }).join("");
   sel.value = v ? v.restaurantId : (restId || "");
+  $("v-rest-q").value = ""; $("v-rest-note").hidden = true;
   $("dv-title").textContent = v ? "Editar visita" : "Registrar visita";
   $("v-date").value = v ? v.date : todayISO();
   $("v-date").max = todayISO();
@@ -839,6 +930,21 @@ function openVisit(restId, visitId){
   $("v-err").hidden = true;
   $("dv-delete").hidden = !v; $("dv-delete").textContent = "Eliminar";
   $("dlg-visit").showModal();
+  if(document.activeElement === $("v-rest-q")) $("v-rest-q").blur();
+}
+/* Buscador del campo Restaurante en «Registrar visita»: filtra la lista por nombre o zona. */
+function visitSearchText(s){ return norm(s).replace(/['’`´.]/g, ""); }
+function filterVisitRest(){
+  var sel = $("v-rest"), cur = sel.value, raw = $("v-rest-q").value.trim(), note = $("v-rest-note");
+  var words = visitSearchText(raw).split(/\s+/).filter(Boolean);
+  var opts = restaurants.filter(function(r){ var t = visitSearchText(r.name + " " + (r.zone || "")); return words.every(function(w){ return t.indexOf(w) >= 0; }); })
+    .sort(function(a,b){ return a.name.localeCompare(b.name, "es", { sensitivity:"base" }); });
+  sel.innerHTML = '<option value="">Elige un restaurante</option>' + opts.map(function(r){ return '<option value="' + esc(r.id) + '">' + esc(r.name) + (r.zone ? " · " + esc(r.zone) : "") + '</option>'; }).join("");
+  sel.value = opts.some(function(r){ return r.id === cur; }) ? cur : (words.length && opts.length === 1 ? opts[0].id : "");
+  note.hidden = !words.length;
+  note.textContent = !opts.length ? "Ningún restaurante coincide con «" + raw + "». Si no está en la lista, agrégalo en la pestaña Restaurantes con «Nuevo restaurante»."
+    : opts.length === 1 ? "1 restaurante coincide y quedó elegido."
+    : opts.length + " restaurantes coinciden. Elige el tuyo en la lista.";
 }
 function saveVisit(ev){
   ev.preventDefault();
@@ -885,6 +991,10 @@ $("dr-delete").addEventListener("click", deleteRest);
 $("dv-delete").addEventListener("click", deleteVisit);
 $("dr-visit").addEventListener("click", function(){ var id = editRestId; $("dlg-rest").close(); openVisit(id, null); });
 $("f-coords").addEventListener("input", resetCoordsHelp);
+$("f-name").addEventListener("input", function(){ if(editRestId) return; clearTimeout(dupTimer); dupTimer = setTimeout(renderDup, 250); });
+$("f-dup").addEventListener("click", function(e){ var b = e.target.closest("[data-dup]"); if(!b) return; var id = b.getAttribute("data-dup"); $("dlg-rest").close(); openRest(id); });
+$("v-rest-q").addEventListener("input", filterVisitRest);
+$("v-rest-q").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); e.target.blur(); } });
 $("v-stars").addEventListener("click", function(e){ var b = e.target.closest("button[data-star]"); if(b) setStars(Number(b.getAttribute("data-star"))); });
 
 document.addEventListener("click", function(e){
