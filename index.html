@@ -211,6 +211,13 @@ dialog[open]{animation:dlg-in .22s ease-out}
 .dup li > span{min-width:0;overflow-wrap:anywhere}
 .dup small{color:var(--muted);font-size:.85rem}
 .dup .btn{flex:none}
+/* Otras sucursales (ficha del restaurante) */
+.branches{display:flex;flex-direction:column;gap:10px}
+.branches:empty{display:none}
+.branch{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.branch-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.branch-head b{font-size:.92rem}
+.field .branch-add{align-self:flex-start}
 /* Selección grupal (mesa) */
 .mesa-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--brand);border-radius:var(--r);padding:12px 14px}
 .mesa-banner b{display:block}
@@ -338,6 +345,11 @@ dialog[open]{animation:dlg-in .22s ease-out}
       <input id="f-coords" type="text" autocomplete="off" placeholder="8.9824, -79.5199 o enlace de Google Maps">
       <small id="f-coords-help">Pega las coordenadas o el enlace largo de Google Maps. Sin GPS, el botón de Maps busca por nombre y zona.</small>
     </label>
+    <div class="field" role="group" aria-labelledby="f-branches-label"><span id="f-branches-label">Otras sucursales</span>
+      <div class="branches" id="f-branches"></div>
+      <button class="btn btn-small branch-add" type="button" id="f-branch-add">+ Agregar sucursal</button>
+      <small>Si tiene más de un local, agrega aquí los demás (el de arriba es la sucursal 1). Los filtros por zona y a 5 km los toman en cuenta, y en el sorteo sigue siendo un solo restaurante.</small>
+    </div>
     <div class="inline">
       <span>Habilitado para el sorteo</span>
       <label class="switch"><input type="checkbox" id="f-enabled" checked><span class="track"></span><span class="sr">Habilitado</span></label>
@@ -464,7 +476,7 @@ var MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov",
 var db = null;
 var status = "loading";            // loading | ready | nodb | slow
 var got = { r:false, v:false };
-var restaurants = [];              // {id,name,zone,lat,lng,enabled}
+var restaurants = [];              // {id,name,zone,lat,lng,enabled,branches}
 var visits = [];                   // {id,restaurantId,date,amount,consumo,rating}
 var ui = { tab:"lista", q:"", vq:"", filter:"todos", pick:null, spinning:false };
 var RADIUS_KM = 5;
@@ -544,7 +556,68 @@ function askGps(){
   }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
 }
 function stopGps(){ gpsOn = false; gpsPos = null; gpsMsg = ""; renderNear(); renderList(); }
-function distTo(r, ref){ var p = restPos(r); return p ? { km:distKm(ref, p), approx:p.approx } : null; }
+/* Sucursales de un restaurante: la 1 es su zona y GPS de siempre; las demás vienen del campo opcional branches.
+   Los filtros de zona y de 5 km miran todas, y el restaurante sigue siendo uno solo en el sorteo. */
+function hasBranches(r){ return !!(r.branches && r.branches.length); }
+function restPlaces(r){
+  var out = [{ name:r.name, zone:r.zone, lat:r.lat, lng:r.lng, n:1 }];
+  (r.branches || []).forEach(function(b, i){ out.push({ name:r.name, zone:b.zone, lat:b.lat, lng:b.lng, n:i + 2 }); });
+  return out;
+}
+function zonesText(r){ return restPlaces(r).map(function(pl){ return pl.zone; }).filter(Boolean).join(" "); }
+/* Distancia a la sucursal más cercana que tenga ubicación (GPS o centro de su zona). */
+function distTo(r, ref){
+  var best = null;
+  restPlaces(r).forEach(function(pl){
+    var p = restPos(pl); if(!p) return;
+    var km = distKm(ref, p);
+    if(!best || km < best.km){ pl.km = km; pl.approx = p.approx; best = { km:km, approx:p.approx, place:pl }; }
+  });
+  return best;
+}
+/* Sucursales que cumplen los filtros de zona y de 5 km, la más cercana primero. */
+function matchPlaces(r, z, ref){
+  var out = [];
+  restPlaces(r).forEach(function(pl){
+    if(z && zoneKey(pl.zone) !== z) return;
+    if(ref){ var p = restPos(pl); if(!p) return; pl.km = distKm(ref, p); pl.approx = p.approx; if(pl.km > RADIUS_KM) return; }
+    out.push(pl);
+  });
+  if(ref) out.sort(function(a, b){ return a.km - b.km; });
+  return out;
+}
+/* Sucursal que aplica con los filtros puestos (para mostrarla y abrirla en Maps). */
+function placeFor(r){
+  var ref = nearRef(), z = $("pick-zone").value, m = ref || z ? matchPlaces(r, z, ref) : [];
+  if(m.length) return m[0];
+  var d = ref ? distTo(r, ref) : null;
+  if(d) return d.place;
+  var all = restPlaces(r);
+  return all.filter(function(pl){ return pl.zone || hasGps(pl); })[0] || all[0];
+}
+function placeText(pl){ return pl.zone || "Sucursal " + pl.n; }
+/* Zonas para mostrar: sin otras sucursales, la de siempre; con sucursales, cuántas y dónde. */
+function zonesLabel(r){
+  if(!hasBranches(r)) return r.zone;
+  var withLoc = restPlaces(r).filter(function(pl){ return pl.zone || hasGps(pl); }), zs = [];
+  withLoc.forEach(function(pl){ if(pl.zone && zs.indexOf(pl.zone) < 0) zs.push(pl.zone); });
+  var list = zs.length > 3 ? zs.slice(0, 3).join(" / ") + " y " + (zs.length - 3) + " más" : zs.join(" / ");
+  return withLoc.length < 2 ? list : withLoc.length + " sucursales" + (list ? ": " + list : "");
+}
+/* Ubicación del restaurante elegido: con sucursales, dice cuál aplica. */
+function placeSummary(r, pl){
+  if(!hasBranches(r)) return r.zone;
+  if(typeof pl.km === "number") return "Sucursal más cercana: " + placeText(pl) + ", a " + (pl.km < 10 ? pl.km.toFixed(1) : Math.round(pl.km)) + " km" + (pl.approx ? " aprox." : "");
+  var z = $("pick-zone").value;
+  return z && zoneKey(pl.zone) === z ? "Sucursal: " + placeText(pl) : zonesLabel(r);
+}
+/* Lee el campo opcional branches. Los registros sin ese campo quedan sin otras sucursales. */
+function readBranches(a){
+  return (Array.isArray(a) ? a : []).map(function(b){
+    b = b && typeof b === "object" ? b : {};
+    return { zone:String(b.zone || "").trim(), lat:typeof b.lat === "number" ? b.lat : null, lng:typeof b.lng === "number" ? b.lng : null };
+  }).filter(function(b){ return b.zone || hasGps(b); });
+}
 function fmtTime(t){ var m = /^(\d{2}):(\d{2})$/.exec(t || ""); if(!m) return ""; var h = Number(m[1]); return ((h % 12) || 12) + ":" + m[2] + (h < 12 ? " a. m." : " p. m."); }
 function nowTime(){ var d = new Date(); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
 function statsOf(id){
@@ -590,7 +663,7 @@ function renderCounts(){
 
 function renderZones(){
   var sel = $("pick-zone"), cur = sel.value, seen = {}, opts = [];
-  restaurants.forEach(function(r){ var k = zoneKey(r.zone); if(k && !seen[k]){ seen[k] = 1; opts.push({ k:k, label:String(r.zone).split("(")[0].trim() }); } });
+  restaurants.forEach(function(r){ restPlaces(r).forEach(function(pl){ var k = zoneKey(pl.zone); if(k && !seen[k]){ seen[k] = 1; opts.push({ k:k, label:String(pl.zone).split("(")[0].trim() }); } }); });
   opts.sort(function(a,b){ return a.label.localeCompare(b.label, "es"); });
   sel.innerHTML = '<option value="">Cualquiera</option>' + opts.map(function(o){ return '<option value="' + esc(o.k) + '">' + esc(o.label) + '</option>'; }).join("");
   if(seen[cur]) sel.value = cur;
@@ -600,8 +673,7 @@ function pool(){
   var z = $("pick-zone").value, skip = $("pick-recent").checked, ref = nearRef();
   return restaurants.filter(function(r){
     if(!r.enabled) return false;
-    if(ref){ var d = distTo(r, ref); if(!d || d.km > RADIUS_KM) return false; }
-    if(z && zoneKey(r.zone) !== z) return false;
+    if((ref || z) && !matchPlaces(r, z, ref).length) return false;
     if(skip && visitsOf(r.id).some(function(v){ return daysAgo(v.date) <= 30; })) return false;
     return true;
   });
@@ -618,7 +690,7 @@ function renderHero(){
     return;
   }
   var vs = visitsOf(r.id).sort(function(a,b){ return a.date < b.date ? 1 : -1; });
-  var sub = [r.zone || "Sin zona registrada"];
+  var pl = placeFor(r), sub = [placeSummary(r, pl) || "Sin zona registrada"];
   sub.push(vs.length ? (vs.length + (vs.length === 1 ? " visita" : " visitas") + ", la última el " + fmtDate(vs[0].date)) : "Aún no lo han visitado");
   var pst = statsOf(r.id);
   if(pst.n){
@@ -629,7 +701,7 @@ function renderHero(){
   $("pick-name").textContent = r.name;
   $("pick-sub").textContent = sub.join(" · ");
   acts.innerHTML = '<button class="btn btn-pick" id="btn-spin" type="button">Otro al azar</button>' +
-    '<a class="btn btn-ghost" href="' + esc(mapsUrl(r)) + '">' + (hasGps(r) ? "Ir con Maps" : "Buscar en Maps") + '</a>' +
+    '<a class="btn btn-ghost" href="' + esc(mapsUrl(pl)) + '">' + (hasGps(pl) ? "Ir con Maps" : "Buscar en Maps") + '</a>' +
     '<button class="btn btn-ghost" type="button" data-action="visit" data-id="' + esc(r.id) + '">Fuimos, registrar visita</button>' + mesaBtn();
 }
 
@@ -644,7 +716,7 @@ function renderList(){
     if(ui.filter === "off" && r.enabled) return false;
     if(ui.filter === "visitados" && !counts[r.id]) return false;
     if(ui.filter === "cerca"){ var dd = ref ? distTo(r, ref) : null; if(!dd || dd.km > RADIUS_KM) return false; }
-    if(q && norm(r.name + " " + (r.zone || "")).indexOf(q) < 0) return false;
+    if(q && norm(r.name + " " + zonesText(r)).indexOf(q) < 0) return false;
     return true;
   }).sort(function(a,b){ return a.name.localeCompare(b.name, "es", { sensitivity:"base" }); });
   note.textContent = rows.length === restaurants.length ? "" : rows.length + " de " + restaurants.length + " restaurantes";
@@ -655,19 +727,19 @@ function renderList(){
   }
   state.hidden = true;
   list.innerHTML = rows.map(function(r){
-    var meta = [r.zone || "Sin zona"];
+    var meta = [zonesLabel(r) || "Sin zona"];
     if(counts[r.id]) meta.push(counts[r.id] + (counts[r.id] === 1 ? " visita" : " visitas") + " · última " + fmtDate(last[r.id]));
     if(!r.enabled) meta.push("Deshabilitado");
-    if(ref){ var d = distTo(r, ref); if(d) meta.unshift((d.km < 10 ? d.km.toFixed(1) : Math.round(d.km)) + " km" + (d.approx ? " aprox." : "")); }
+    if(ref){ var d = distTo(r, ref); if(d) meta.unshift((d.km < 10 ? d.km.toFixed(1) : Math.round(d.km)) + " km" + (d.approx ? " aprox." : "") + (hasBranches(r) ? " (" + placeText(d.place) + ")" : "")); }
     var st = statsOf(r.id), statsHtml = "";
     if(st.n) statsHtml = '<span class="row-stats">' +
       (st.rating !== null ? '<span class="stars">★</span> ' + st.rating.toFixed(1) + ' de 5' : 'Sin valoración') + ' · ' +
       (st.spend !== null ? money(st.spend) + ' gasto promedio' : 'Sin gasto registrado') + '</span>';
     return '<li class="row' + (r.enabled ? "" : " off") + '">' +
       '<button class="row-main" type="button" data-action="open" data-id="' + esc(r.id) + '">' +
-        '<span class="row-name">' + esc(r.name) + (hasGps(r) ? '<span class="gps" title="Tiene coordenadas GPS">GPS</span>' : "") + '</span>' +
+        '<span class="row-name">' + esc(r.name) + (restPlaces(r).some(hasGps) ? '<span class="gps" title="Tiene coordenadas GPS">GPS</span>' : "") + '</span>' +
         '<span class="row-meta">' + esc(meta.join(" · ")) + '</span>' + statsHtml + '</button>' +
-      '<a class="row-map" href="' + esc(mapsUrl(r)) + '" aria-label="Abrir ' + esc(r.name) + ' en Maps">Maps</a>' +
+      '<a class="row-map" href="' + esc(mapsUrl(ref && d ? d.place : r)) + '" aria-label="Abrir ' + esc(r.name) + ' en Maps">Maps</a>' +
       '<label class="switch"><input type="checkbox" data-action="toggle" data-id="' + esc(r.id) + '"' + (r.enabled ? " checked" : "") + '><span class="track"></span><span class="sr">Habilitar ' + esc(r.name) + '</span></label>' +
     '</li>';
   }).join("");
@@ -784,6 +856,7 @@ function openRest(id){
   $("f-name").value = r ? r.name : "";
   $("f-zone").value = r ? (r.zone || "") : "";
   $("f-coords").value = r && hasGps(r) ? (r.lat + ", " + r.lng) : "";
+  renderBranchRows(r ? r.branches : []);
   $("f-enabled").checked = r ? !!r.enabled : true;
   $("f-name-err").hidden = true;
   resetCoordsHelp();
@@ -805,6 +878,54 @@ function renderRestVisits(){
   $("dr-visits").innerHTML = vs.length ? vs.map(function(v){ return visitRow(v, false); }).join("") : '<p class="state" style="padding:8px 0">Sin visitas registradas.</p>';
 }
 function resetCoordsHelp(){ var h = $("f-coords-help"); h.className = ""; h.textContent = "Pega las coordenadas o el enlace largo de Google Maps. Sin GPS, el botón de Maps busca por nombre y zona."; }
+
+/* ---------- otras sucursales (ficha del restaurante) ---------- */
+function branchRow(b){
+  var row = document.createElement("div");
+  row.className = "branch";
+  row.innerHTML = '<div class="branch-head"><b class="b-title"></b><button class="btn btn-small" type="button" data-branch-del>Quitar</button></div>' +
+    '<label class="field"><span>Zona o dirección</span><input class="b-zone" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Albrook Mall"></label>' +
+    '<label class="field"><span>Ubicación GPS</span><input class="b-coords" type="text" autocomplete="off" placeholder="8.9824, -79.5199 o enlace de Google Maps"><small class="b-help" hidden></small></label>';
+  row.querySelector(".b-zone").value = b ? b.zone : "";
+  row.querySelector(".b-coords").value = b && hasGps(b) ? (b.lat + ", " + b.lng) : "";
+  return row;
+}
+function numberBranchRows(){
+  Array.prototype.forEach.call($("f-branches").querySelectorAll(".branch"), function(row, i){
+    var n = i + 2;
+    row.querySelector(".b-title").textContent = "Sucursal " + n;
+    row.querySelector("[data-branch-del]").setAttribute("aria-label", "Quitar la sucursal " + n);
+    row.querySelector(".b-zone").setAttribute("aria-label", "Zona o dirección de la sucursal " + n);
+    row.querySelector(".b-coords").setAttribute("aria-label", "Ubicación GPS de la sucursal " + n);
+  });
+}
+function renderBranchRows(list){
+  var box = $("f-branches");
+  box.innerHTML = "";
+  (list || []).forEach(function(b){ box.appendChild(branchRow(b)); });
+  numberBranchRows();
+}
+function addBranchRow(){
+  var row = branchRow(null);
+  $("f-branches").appendChild(row);
+  numberBranchRows();
+  try{ row.querySelector(".b-zone").focus(); }catch(e){}
+}
+/* Lee las sucursales del formulario: ignora las vacías; si unas coordenadas no se entienden, avisa y devuelve null. */
+function readBranchRows(){
+  var rows = $("f-branches").querySelectorAll(".branch"), out = [];
+  for(var i = 0; i < rows.length; i++){
+    var zone = rows[i].querySelector(".b-zone").value.trim(), inp = rows[i].querySelector(".b-coords"), c = parseCoords(inp.value);
+    if(c.error){
+      var h = rows[i].querySelector(".b-help");
+      h.className = "b-help err"; h.hidden = false;
+      h.textContent = "No reconozco esas coordenadas. Usa el formato 8.9824, -79.5199 o el enlace largo de Google Maps (los enlaces cortos maps.app.goo.gl no traen coordenadas).";
+      inp.focus(); return null;
+    }
+    if(zone || !c.empty) out.push({ zone:zone, lat:c.empty ? null : c.lat, lng:c.empty ? null : c.lng });
+  }
+  return out;
+}
 
 /* ---------- nombres parecidos (aviso al agregar un restaurante nuevo) ----------
    Compara el nombre sin artículos, tildes, mayúsculas, espacios ni signos,
@@ -872,8 +993,11 @@ function saveRest(ev){
   if(!name){ $("f-name-err").hidden = false; $("f-name").focus(); return; }
   var c = parseCoords($("f-coords").value);
   if(c.error){ var h = $("f-coords-help"); h.className = "err"; h.textContent = "No reconozco esas coordenadas. Usa el formato 8.9824, -79.5199 o el enlace largo de Google Maps (los enlaces cortos maps.app.goo.gl no traen coordenadas)."; $("f-coords").focus(); return; }
+  var branches = readBranchRows(); if(!branches) return;
   if(!editRestId){ clearTimeout(dupTimer); if(similarRests(name).length && dupArmed !== dupKey(name)){ dupArmed = dupKey(name); renderDup(); try{ $("f-dup").scrollIntoView({ block:"nearest" }); }catch(e){} return; } }
   var data = { name:name, zone:$("f-zone").value.trim(), lat:c.empty ? null : c.lat, lng:c.empty ? null : c.lng, enabled:$("f-enabled").checked };
+  var prev = editRestId ? byId(editRestId) : null;
+  if(branches.length || (prev && hasBranches(prev))) data.branches = branches;
   var btn = $("dr-save"); btn.disabled = true;
   var p;
   if(editRestId){ p = db.doc("restaurants/" + editRestId).update(data); }
@@ -917,7 +1041,7 @@ function openVisit(restId, visitId){
   if(visitId && !v) return;
   var sel = $("v-rest");
   var opts = restaurants.slice().sort(function(a,b){ return a.name.localeCompare(b.name, "es", { sensitivity:"base" }); });
-  sel.innerHTML = '<option value="">Elige un restaurante</option>' + opts.map(function(r){ return '<option value="' + esc(r.id) + '">' + esc(r.name) + (r.zone ? " · " + esc(r.zone) : "") + '</option>'; }).join("");
+  sel.innerHTML = '<option value="">Elige un restaurante</option>' + opts.map(function(r){ return '<option value="' + esc(r.id) + '">' + esc(r.name) + (zonesLabel(r) ? " · " + esc(zonesLabel(r)) : "") + '</option>'; }).join("");
   sel.value = v ? v.restaurantId : (restId || "");
   $("v-rest-q").value = ""; $("v-rest-note").hidden = true;
   $("dv-title").textContent = v ? "Editar visita" : "Registrar visita";
@@ -937,9 +1061,9 @@ function visitSearchText(s){ return norm(s).replace(/['’`´.]/g, ""); }
 function filterVisitRest(){
   var sel = $("v-rest"), cur = sel.value, raw = $("v-rest-q").value.trim(), note = $("v-rest-note");
   var words = visitSearchText(raw).split(/\s+/).filter(Boolean);
-  var opts = restaurants.filter(function(r){ var t = visitSearchText(r.name + " " + (r.zone || "")); return words.every(function(w){ return t.indexOf(w) >= 0; }); })
+  var opts = restaurants.filter(function(r){ var t = visitSearchText(r.name + " " + zonesText(r)); return words.every(function(w){ return t.indexOf(w) >= 0; }); })
     .sort(function(a,b){ return a.name.localeCompare(b.name, "es", { sensitivity:"base" }); });
-  sel.innerHTML = '<option value="">Elige un restaurante</option>' + opts.map(function(r){ return '<option value="' + esc(r.id) + '">' + esc(r.name) + (r.zone ? " · " + esc(r.zone) : "") + '</option>'; }).join("");
+  sel.innerHTML = '<option value="">Elige un restaurante</option>' + opts.map(function(r){ return '<option value="' + esc(r.id) + '">' + esc(r.name) + (zonesLabel(r) ? " · " + esc(zonesLabel(r)) : "") + '</option>'; }).join("");
   sel.value = opts.some(function(r){ return r.id === cur; }) ? cur : (words.length && opts.length === 1 ? opts[0].id : "");
   note.hidden = !words.length;
   note.textContent = !opts.length ? "Ningún restaurante coincide con «" + raw + "». Si no está en la lista, agrégalo en la pestaña Restaurantes con «Nuevo restaurante»."
@@ -991,6 +1115,9 @@ $("dr-delete").addEventListener("click", deleteRest);
 $("dv-delete").addEventListener("click", deleteVisit);
 $("dr-visit").addEventListener("click", function(){ var id = editRestId; $("dlg-rest").close(); openVisit(id, null); });
 $("f-coords").addEventListener("input", resetCoordsHelp);
+$("f-branch-add").addEventListener("click", addBranchRow);
+$("f-branches").addEventListener("click", function(e){ var b = e.target.closest("[data-branch-del]"); if(!b) return; b.closest(".branch").remove(); numberBranchRows(); });
+$("f-branches").addEventListener("input", function(e){ if(!e.target.classList.contains("b-coords")) return; var h = e.target.parentNode.querySelector(".b-help"); h.hidden = true; h.className = "b-help"; h.textContent = ""; });
 $("f-name").addEventListener("input", function(){ if(editRestId) return; clearTimeout(dupTimer); dupTimer = setTimeout(renderDup, 250); });
 $("f-dup").addEventListener("click", function(e){ var b = e.target.closest("[data-dup]"); if(!b) return; var id = b.getAttribute("data-dup"); $("dlg-rest").close(); openRest(id); });
 $("v-rest-q").addEventListener("input", filterVisitRest);
@@ -1338,7 +1465,7 @@ function renderMesa(){
           var r = byId(id); if(!r) return "";
           var st = statsOf(id), on = !!mesaUi.picks[id];
           return '<div class="mesa-cand"><span class="mesa-cand-main"><span class="row-name">' + esc(r.name) + '</span>' +
-            '<span class="row-meta">' + esc(r.zone || "Sin zona") + (st.rating !== null ? ' · <span class="stars">★</span> ' + st.rating.toFixed(1) : "") + '</span></span>' +
+            '<span class="row-meta">' + esc(zonesLabel(r) || "Sin zona") + (st.rating !== null ? ' · <span class="stars">★</span> ' + st.rating.toFixed(1) : "") + '</span></span>' +
             '<button class="mesa-vote" type="button" data-mesa="toggle" data-id="' + esc(id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + (on ? "Sí" : "Hoy no") + '</button></div>';
         }).join("") + '</div>' +
         '<div class="dlg-actions">' + leftBtn + '<span class="right">' + closeBtn + '<button class="btn btn-primary" type="button" data-mesa="vote"' + dis + '>Enviar mi voto</button></span></div>';
@@ -1350,10 +1477,10 @@ function renderMesa(){
         '<div class="dlg-actions">' + (host ? leftBtn : "") + '<span class="right">' + closeBtn + '<button class="btn" type="button" data-close>Cerrar</button></span></div>';
     }
   } else {
-    var t = mesaTally(sess), w = sess.winnerId, r = w ? byId(w) : null, nV = Object.keys(sess.votes || {}).length;
+    var t = mesaTally(sess), w = sess.winnerId, r = w ? byId(w) : null, rp = r ? placeFor(r) : null, nV = Object.keys(sess.votes || {}).length;
     var sub = [(t[w] || 0) + " de " + nV + (nV === 1 ? " voto" : " votos")];
     if(r){
-      sub.push(r.zone || "Sin zona registrada");
+      sub.push(placeSummary(r, rp) || "Sin zona registrada");
       var pst = statsOf(r.id);
       if(pst.n){
         sub.push(pst.rating !== null ? "★ " + pst.rating.toFixed(1) + " de 5" : "Sin valoración");
@@ -1365,7 +1492,7 @@ function renderMesa(){
     h = '<div class="mesa-win"><div class="eyebrow">La mesa eligió</div>' +
       '<p class="pick-name">' + esc(w ? restName(w) : "Sin resultado") + '</p>' +
       '<p class="pick-sub">' + esc(sub.join(" · ")) + '</p>' +
-      (r ? '<div class="hero-actions"><a class="btn btn-ghost" href="' + esc(mapsUrl(r)) + '">' + (hasGps(r) ? "Ir con Maps" : "Buscar en Maps") + '</a>' +
+      (r ? '<div class="hero-actions"><a class="btn btn-ghost" href="' + esc(mapsUrl(rp)) + '">' + (hasGps(rp) ? "Ir con Maps" : "Buscar en Maps") + '</a>' +
         '<button class="btn btn-ghost" type="button" data-mesa="visit" data-id="' + esc(r.id) + '">Fuimos, registrar visita</button></div>' : "") + '</div>' +
       ((sess.tied || []).length > 1 ? '<p class="note">Hubo empate entre ' + esc(sess.tied.map(restName).join(", ")) + ' y lo decidió la suerte.</p>' : "") +
       (sess.closedBy === "host" ? '<p class="note">' + esc(sess.hostName || "Quien la inició") + ' cerró la votación con ' + nV + ' de ' + people.length + ' votos.</p>' : "") +
@@ -1439,7 +1566,7 @@ function mesaConnect(root, code){
 function listen(){
   var slowTimer = setTimeout(function(){ if(!got.r){ status = "slow"; renderAll(); } }, 10000);
   db.collection("restaurants").onSnapshot(function(snap){
-    restaurants = snap.docs.map(function(d){ var x = d.data() || {}; return { id:d.id, name:String(x.name || "Sin nombre"), zone:String(x.zone || ""), lat:typeof x.lat === "number" ? x.lat : null, lng:typeof x.lng === "number" ? x.lng : null, enabled:x.enabled !== false }; });
+    restaurants = snap.docs.map(function(d){ var x = d.data() || {}; return { id:d.id, name:String(x.name || "Sin nombre"), zone:String(x.zone || ""), lat:typeof x.lat === "number" ? x.lat : null, lng:typeof x.lng === "number" ? x.lng : null, enabled:x.enabled !== false, branches:readBranches(x.branches) }; });
     got.r = true; status = "ready"; clearTimeout(slowTimer);
     if(ui.pick && !byId(ui.pick)) ui.pick = null;
     renderAll(); if($("dlg-rest").open) renderRestVisits();
