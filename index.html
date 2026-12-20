@@ -234,6 +234,11 @@ dialog[open]{animation:dlg-in .22s ease-out}
 .mesa-win .pick-name{font-size:clamp(1.8rem,8vw,2.8rem);min-height:0}
 .mesa-tally{display:flex;flex-direction:column;gap:8px}
 .mesa-bar{height:6px;border-radius:3px;background:var(--brand);min-width:2px;margin-top:3px}
+/* Pestaña «Por conocer» */
+.want-acts{display:flex;flex-wrap:wrap;gap:8px}
+.tab{white-space:nowrap}
+@media (max-width:400px){ .tab{padding:8px 9px} }
+@media (max-width:340px){ .tab{padding:8px 7px;font-size:.88rem} }
 @media (max-width:420px){
   .grid2{grid-template-columns:1fr}
   .visit{grid-template-columns:1fr auto}
@@ -280,6 +285,7 @@ dialog[open]{animation:dlg-in .22s ease-out}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-lista" aria-selected="true" aria-controls="panel-lista" type="button">Restaurantes</button>
     <button class="tab" role="tab" id="tab-visitas" aria-selected="false" aria-controls="panel-visitas" type="button">Visitas</button>
+    <button class="tab" role="tab" id="tab-conocer" aria-selected="false" aria-controls="panel-conocer" type="button">Por conocer</button>
   </div>
 
   <section class="panel" id="panel-lista" role="tabpanel" aria-labelledby="tab-lista">
@@ -308,6 +314,22 @@ dialog[open]{animation:dlg-in .22s ease-out}
     <p class="note" id="visits-note"></p>
     <div id="visits"></div>
     <p class="state" id="visits-state"></p>
+  </section>
+
+  <section class="panel" id="panel-conocer" role="tabpanel" aria-labelledby="tab-conocer" hidden>
+    <div class="toolbar">
+      <input class="search" id="wq" type="search" placeholder="Buscar por nombre, zona o nota" autocomplete="off" aria-label="Buscar en Por conocer">
+      <button class="btn btn-primary" id="btn-add-want" type="button">Nuevo por conocer</button>
+    </div>
+    <p class="note">Restaurantes que quieres conocer antes de meterlos al sorteo. No salen en el sorteo hasta que los visites y decidas si entran.</p>
+    <div class="chips" role="group" aria-label="Filtrar Por conocer">
+      <button class="chip" type="button" data-wfilter="pendiente" aria-pressed="true">Por visitar</button>
+      <button class="chip" type="button" data-wfilter="no" aria-pressed="false">No entraron</button>
+      <button class="chip" type="button" data-wfilter="todos" aria-pressed="false">Todos</button>
+    </div>
+    <p class="note" id="wl-note"></p>
+    <ul class="list" id="w-list"></ul>
+    <p class="state" id="w-state">Cargando…</p>
   </section>
 
   <div class="mode-bar" id="mode-bar" hidden>
@@ -414,6 +436,91 @@ dialog[open]{animation:dlg-in .22s ease-out}
       <span class="right">
         <button class="btn" type="button" data-close>Cancelar</button>
         <button class="btn btn-primary" type="submit" id="dv-save">Guardar</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<!-- Por conocer: restaurante -->
+<dialog id="dlg-want" aria-labelledby="dw-title">
+  <form class="dlg" id="form-want" novalidate>
+    <h2 id="dw-title">Nuevo por conocer</h2>
+    <label class="field" for="w-name"><span>Nombre</span>
+      <input id="w-name" type="text" maxlength="80" required autocomplete="off">
+      <small class="err" id="w-name-err" hidden>Escribe un nombre.</small>
+    </label>
+    <div class="dup" id="w-dup" aria-live="polite" hidden></div>
+    <label class="field" for="w-zone"><span>Zona o dirección</span>
+      <input id="w-zone" type="text" maxlength="120" autocomplete="off" placeholder="Ej. Costa del Este (Plaza Ocean Drive)">
+    </label>
+    <label class="field" for="w-coords"><span>Ubicación GPS</span>
+      <input id="w-coords" type="text" autocomplete="off" placeholder="8.9824, -79.5199 o enlace de Google Maps">
+      <small id="w-coords-help">Pega las coordenadas o el enlace largo de Google Maps. Sin GPS, el botón de Maps busca por nombre y zona.</small>
+    </label>
+    <label class="field" for="w-note"><span>Nota (opcional)</span>
+      <textarea id="w-note" maxlength="300" placeholder="Quién te lo recomendó, por qué quieres ir…"></textarea>
+    </label>
+    <div id="w-extra" hidden>
+      <div id="w-pend" hidden>
+        <div class="want-acts"><button class="btn btn-small" type="button" id="w-went-btn">Fuimos, registrar visita</button></div>
+      </div>
+      <div id="w-done" hidden>
+        <h3>Visitado, no entró</h3>
+        <p class="note" id="w-visit"></p>
+        <div class="want-acts">
+          <button class="btn btn-small" type="button" id="w-promote">Pasar a la lista de sorteo</button>
+          <button class="btn btn-small" type="button" id="w-reopen">Reabrir</button>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn btn-danger btn-small" type="button" id="w-delete">Eliminar</button>
+      <span class="right">
+        <a class="btn btn-small" id="w-map" href="#" hidden>Abrir en Maps</a>
+        <button class="btn" type="button" data-close>Cancelar</button>
+        <button class="btn btn-primary" type="submit" id="w-save">Guardar</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<!-- Por conocer: fuimos (primera visita y decisión) -->
+<dialog id="dlg-went" aria-labelledby="dwt-title">
+  <form class="dlg" id="form-went" novalidate>
+    <h2 id="dwt-title">Fuimos</h2>
+    <p class="note">Registra la visita y decide si el restaurante entra a la lista de sorteo.</p>
+    <div class="grid2">
+      <label class="field" for="wt-date"><span>Fecha</span>
+        <input id="wt-date" type="date" required>
+      </label>
+      <label class="field" for="wt-time"><span>Hora</span>
+        <input id="wt-time" type="time">
+      </label>
+    </div>
+    <label class="field" for="wt-amount"><span>Consumo total ($)</span>
+      <input id="wt-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+    </label>
+    <label class="field" for="wt-consumo"><span>Qué te gustó y/o no te gustó</span>
+      <textarea id="wt-consumo" maxlength="400" placeholder="El plato que repetirías, lo que no volverías a pedir, el servicio…"></textarea>
+    </label>
+    <div class="field"><span id="wt-rating-label">Valoración (opcional)</span>
+      <div class="starpick" id="wt-stars" role="group" aria-labelledby="wt-rating-label">
+        <button type="button" data-star="1" aria-label="1 estrella">★</button>
+        <button type="button" data-star="2" aria-label="2 estrellas">★</button>
+        <button type="button" data-star="3" aria-label="3 estrellas">★</button>
+        <button type="button" data-star="4" aria-label="4 estrellas">★</button>
+        <button type="button" data-star="5" aria-label="5 estrellas">★</button>
+        <button type="button" class="clear" data-star="0">Quitar</button>
+      </div>
+    </div>
+    <small class="err note" id="wt-err" hidden style="color:var(--danger)"></small>
+    <h3>¿Entra a la lista de sorteo?</h3>
+    <p class="note">Si entra, queda activo en Restaurantes y esta visita se guarda en Visitas. Si no entra, se queda aquí como «Visitado, no entró», con su visita, y no sale en el sorteo.</p>
+    <div class="dlg-actions">
+      <button class="btn" type="button" data-close>Cancelar</button>
+      <span class="right">
+        <button class="btn" type="button" id="wt-no">No, no entra</button>
+        <button class="btn btn-primary" type="button" id="wt-yes">Sí, entra</button>
       </span>
     </div>
   </form>
@@ -1094,16 +1201,248 @@ function deleteVisit(){
   db.doc("visits/" + editVisitId).delete().then(function(){ $("dlg-visit").close(); }).catch(fail).then(function(){ btn.disabled = false; });
 }
 
+/* ---------- por conocer ----------
+   Restaurantes que se quieren conocer antes de meterlos al sorteo. Colección propia «wishlist»:
+   name, zone, lat, lng, note, status (pendiente | no), visit {date,time,amount,consumo,rating},
+   createdAt, decidedAt. No toca restaurants ni visits hasta que, ya visitado, se decide que entra. */
+var wish = [], wishGot = false, wishErr = false, wishFilter = "pendiente", wishQ = "";
+var editWishId = null, wishDelArmed = false, wishReopenArmed = false, wishPromoteArmed = false;
+var wentId = null, wentStars = 0, wDec = { wid:"", rid:"", vid:"" };
+var WISH_RULES_MSG = "La lista «Por conocer» todavía no está habilitada en esta mesa: faltan las reglas nuevas de Firestore.";
+function wishById(id){ for(var i = 0; i < wish.length; i++) if(wish[i].id === id) return wish[i]; return null; }
+function readWishVisit(x){
+  if(!x || typeof x !== "object") return null;
+  return { date:String(x.date || ""), time:String(x.time || ""), amount:typeof x.amount === "number" ? x.amount : null, consumo:String(x.consumo || ""), rating:Number(x.rating) || 0 };
+}
+function readWish(d){
+  var x = d.data() || {};
+  return { id:d.id, name:String(x.name || "Sin nombre"), zone:String(x.zone || ""), lat:typeof x.lat === "number" ? x.lat : null, lng:typeof x.lng === "number" ? x.lng : null,
+    note:String(x.note || ""), status:x.status === "no" ? "no" : "pendiente", visit:readWishVisit(x.visit), createdAt:String(x.createdAt || "") };
+}
+function wishReady(){
+  if(!db){ toast("Los datos aún no están disponibles."); return false; }
+  if(wishErr){ toast(WISH_RULES_MSG); return false; }
+  return true;
+}
+function wishVisitText(v){
+  if(!v) return "Sin visita guardada.";
+  return [fmtDate(v.date) + (v.time ? " · " + fmtTime(v.time) : ""), v.rating ? stars(v.rating) : "", typeof v.amount === "number" ? money(v.amount) : "", v.consumo].filter(Boolean).join(" · ");
+}
+function listenWish(){
+  db.collection("wishlist").onSnapshot(function(snap){
+    wish = snap.docs.map(readWish);
+    wishGot = true; wishErr = false;
+    renderWish();
+  }, function(e){ console.error(e); wish = []; wishGot = true; wishErr = true; renderWish(); });
+}
+function renderWish(){
+  var list = $("w-list"), state = $("w-state"), note = $("wl-note");
+  if(status === "nodb"){ list.innerHTML = ""; note.textContent = ""; state.hidden = false; state.textContent = "Sin conexión a los datos."; return; }
+  if(wishErr){ list.innerHTML = ""; note.textContent = ""; state.hidden = false; state.textContent = WISH_RULES_MSG + " Pega las reglas de firestore.rules.txt en la consola de Firebase (pestaña Reglas) y recarga la app."; return; }
+  if(!wishGot){ list.innerHTML = ""; note.textContent = ""; state.hidden = false; state.textContent = "Cargando…"; return; }
+  var q = norm(wishQ).trim(), nP = wish.filter(function(w){ return w.status === "pendiente"; }).length, nN = wish.length - nP;
+  var rows = wish.filter(function(w){
+    if(wishFilter !== "todos" && w.status !== wishFilter) return false;
+    if(q && norm(w.name + " " + w.zone + " " + w.note).indexOf(q) < 0) return false;
+    return true;
+  }).sort(function(a, b){ return (a.status === b.status ? 0 : a.status === "pendiente" ? -1 : 1) || a.name.localeCompare(b.name, "es", { sensitivity:"base" }); });
+  note.textContent = wish.length ? nP + " por visitar · " + nN + (nN === 1 ? " no entró" : " no entraron") : "";
+  if(!rows.length){
+    list.innerHTML = ""; state.hidden = false;
+    state.textContent = !wish.length ? "Todavía no hay restaurantes por conocer. Usa «Nuevo por conocer» para anotar los que quieres probar antes de meterlos al sorteo."
+      : q ? "Ningún restaurante coincide con la búsqueda."
+      : wishFilter === "no" ? "Ningún restaurante visitado se ha quedado fuera del sorteo."
+      : "No tienes restaurantes por visitar. Usa «Nuevo por conocer» para anotar los que quieres probar.";
+    return;
+  }
+  state.hidden = true;
+  list.innerHTML = rows.map(function(w){
+    var no = w.status === "no", meta = [w.zone || "Sin zona"];
+    if(w.note) meta.push(w.note);
+    if(no) meta.push("Visitado, no entró" + (w.visit && w.visit.date ? " · " + fmtDate(w.visit.date) : ""));
+    var vis = "";
+    if(no && w.visit && (w.visit.rating || typeof w.visit.amount === "number")) vis = '<span class="row-stats">' +
+      (w.visit.rating ? '<span class="stars">' + stars(w.visit.rating) + '</span>' : 'Sin valoración') + ' · ' +
+      (typeof w.visit.amount === "number" ? money(w.visit.amount) : 'Sin consumo registrado') + '</span>';
+    return '<li class="row' + (no ? " off" : "") + '">' +
+      '<button class="row-main" type="button" data-w="open" data-id="' + esc(w.id) + '">' +
+        '<span class="row-name">' + esc(w.name) + (hasGps(w) ? '<span class="gps" title="Tiene coordenadas GPS">GPS</span>' : "") + '</span>' +
+        '<span class="row-meta">' + esc(meta.join(" · ")) + '</span>' + vis + '</button>' +
+      '<a class="row-map" href="' + esc(mapsUrl(w)) + '" aria-label="Abrir ' + esc(w.name) + ' en Maps">Maps</a>' +
+      (no ? "" : '<button class="btn btn-small" type="button" data-w="went" data-id="' + esc(w.id) + '">Fuimos</button>') +
+    '</li>';
+  }).join("");
+}
+
+/* Ficha de un restaurante por conocer (nuevo o existente). */
+function resetWantCoordsHelp(){ var h = $("w-coords-help"); h.className = ""; h.textContent = "Pega las coordenadas o el enlace largo de Google Maps. Sin GPS, el botón de Maps busca por nombre y zona."; }
+/* Aviso (no bloquea) si el nombre se parece a uno de la lista de sorteo o a otro de Por conocer. */
+function renderWantDup(){
+  var box = $("w-dup"), name = $("w-name").value, t = nameTokens(name), items = [];
+  if(!editWishId && t.length){
+    similarRests(name).slice(0, 3).forEach(function(r){ items.push('<b>' + esc(r.name) + '</b> <small>· ' + esc(r.zone ? r.zone + " · " : "") + 'ya está en la lista de sorteo</small>'); });
+    wish.filter(function(w){ return nameScore(t, nameTokens(w.name)) > 0; }).slice(0, 3).forEach(function(w){ items.push('<b>' + esc(w.name) + '</b> <small>· ' + esc(w.zone ? w.zone + " · " : "") + 'ya está en Por conocer</small>'); });
+  }
+  if(!items.length){ box.hidden = true; box.innerHTML = ""; return; }
+  box.innerHTML = '<p><b>Ojo, ya hay algo parecido:</b></p><ul>' + items.map(function(h){ return '<li><span>' + h + '</span></li>'; }).join("") + '</ul><p>Es solo un aviso: si es otro restaurante, puedes guardarlo.</p>';
+  box.hidden = false;
+}
+function openWant(id){
+  var w = id ? wishById(id) : null;
+  if(id && !w) return;
+  editWishId = id || null; wishDelArmed = false; wishReopenArmed = false; wishPromoteArmed = false;
+  $("dw-title").textContent = w ? "Editar por conocer" : "Nuevo por conocer";
+  $("w-name").value = w ? w.name : "";
+  $("w-zone").value = w ? w.zone : "";
+  $("w-coords").value = w && hasGps(w) ? (w.lat + ", " + w.lng) : "";
+  $("w-note").value = w ? w.note : "";
+  $("w-name-err").hidden = true;
+  resetWantCoordsHelp();
+  $("w-delete").hidden = !w; $("w-delete").textContent = "Eliminar";
+  $("w-extra").hidden = !w;
+  $("w-pend").hidden = !w || w.status !== "pendiente";
+  $("w-done").hidden = !w || w.status !== "no";
+  if(w && w.status === "no"){ $("w-visit").textContent = wishVisitText(w.visit); $("w-promote").textContent = "Pasar a la lista de sorteo"; $("w-reopen").textContent = "Reabrir"; }
+  $("w-map").hidden = !w; if(w) $("w-map").href = mapsUrl(w);
+  renderWantDup();
+  $("dlg-want").showModal();
+}
+function saveWant(ev){
+  ev.preventDefault();
+  if(!wishReady()) return;
+  var name = $("w-name").value.trim();
+  if(!name){ $("w-name-err").hidden = false; $("w-name").focus(); return; }
+  var c = parseCoords($("w-coords").value);
+  if(c.error){ var h = $("w-coords-help"); h.className = "err"; h.textContent = "No reconozco esas coordenadas. Usa el formato 8.9824, -79.5199 o el enlace largo de Google Maps (los enlaces cortos maps.app.goo.gl no traen coordenadas)."; $("w-coords").focus(); return; }
+  var data = { name:name, zone:$("w-zone").value.trim(), lat:c.empty ? null : c.lat, lng:c.empty ? null : c.lng, note:$("w-note").value.trim() };
+  var btn = $("w-save"); btn.disabled = true;
+  var p;
+  if(editWishId){ p = db.doc("wishlist/" + editWishId).update(data); }
+  else { data.status = "pendiente"; data.createdAt = new Date().toISOString(); p = db.collection("wishlist").doc().set(data); }
+  p.then(function(){ $("dlg-want").close(); if(!editWishId) toast("Anotado en Por conocer."); }).catch(fail).then(function(){ btn.disabled = false; });
+}
+function deleteWant(){
+  if(!wishReady() || !editWishId) return;
+  var btn = $("w-delete");
+  if(!wishDelArmed){ wishDelArmed = true; btn.textContent = "Confirmar eliminación"; return; }
+  btn.disabled = true;
+  db.doc("wishlist/" + editWishId).delete().then(function(){ $("dlg-want").close(); }).catch(fail).then(function(){ btn.disabled = false; });
+}
+
+/* Cuando entra a la lista de sorteo: se crea el restaurante (activo) y su visita, y se quita de Por conocer.
+   Los ids se generan una sola vez por restaurante: si algo falla a medias, volver a intentar no duplica nada. */
+function wantEnter(w, v){
+  if(wDec.wid !== w.id) wDec = { wid:w.id, rid:db.collection("restaurants").doc().id, vid:db.collection("visits").doc().id };
+  var now = new Date().toISOString();
+  var rest = { name:w.name, zone:w.zone, lat:w.lat, lng:w.lng, enabled:true, createdAt:now };
+  var vis = { restaurantId:wDec.rid, date:v.date, time:v.time, amount:v.amount, consumo:v.consumo, rating:v.rating || null, createdAt:now };
+  return db.doc("restaurants/" + wDec.rid).set(rest)
+    .then(function(){ return db.doc("visits/" + wDec.vid).set(vis); })
+    .then(function(){ return db.doc("wishlist/" + w.id).delete(); })
+    .then(function(){ wDec = { wid:"", rid:"", vid:"" }; });
+}
+function promoteWant(){
+  var w = editWishId ? wishById(editWishId) : null;
+  if(!w || w.status !== "no" || !w.visit || !wishReady()) return;
+  var btn = $("w-promote");
+  if(!wishPromoteArmed){ wishPromoteArmed = true; btn.textContent = "Confirmar: entra a la lista de sorteo"; return; }
+  btn.disabled = true;
+  wantEnter(w, w.visit).then(function(){ $("dlg-want").close(); toast("«" + w.name + "» entró a la lista de sorteo."); }).catch(fail).then(function(){ btn.disabled = false; });
+}
+function reopenWant(){
+  var w = editWishId ? wishById(editWishId) : null;
+  if(!w || w.status !== "no" || !wishReady()) return;
+  var btn = $("w-reopen");
+  if(!wishReopenArmed){ wishReopenArmed = true; btn.textContent = "Confirmar: se borra su visita guardada aquí"; return; }
+  btn.disabled = true;
+  db.doc("wishlist/" + w.id).update({ status:"pendiente", visit:null, decidedAt:null }).then(function(){ $("dlg-want").close(); toast("«" + w.name + "» volvió a Por visitar."); }).catch(fail).then(function(){ btn.disabled = false; });
+}
+
+/* «Fuimos»: primera visita y decisión (entra o no entra a la lista de sorteo). */
+function setWentStars(n){
+  wentStars = n;
+  Array.prototype.forEach.call($("wt-stars").querySelectorAll("button[data-star]"), function(b){
+    var s = Number(b.getAttribute("data-star"));
+    if(s > 0){ b.classList.toggle("on", s <= n); b.setAttribute("aria-pressed", s === n ? "true" : "false"); }
+  });
+}
+function openWent(id){
+  var w = wishById(id);
+  if(!w || w.status !== "pendiente" || !wishReady()) return;
+  wentId = id;
+  if($("dlg-want").open) $("dlg-want").close();
+  $("dwt-title").textContent = "Fuimos a " + w.name;
+  $("wt-date").value = todayISO(); $("wt-date").max = todayISO();
+  $("wt-time").value = nowTime();
+  $("wt-amount").value = ""; $("wt-consumo").value = "";
+  setWentStars(0);
+  $("wt-err").hidden = true;
+  $("wt-yes").disabled = false; $("wt-no").disabled = false;
+  $("dlg-went").showModal();
+}
+function readWent(){
+  var err = $("wt-err"), date = $("wt-date").value, amtRaw = $("wt-amount").value.trim(), amt = amtRaw === "" ? null : Number(amtRaw);
+  var msg = !/^\d{4}-\d{2}-\d{2}$/.test(date) ? "Indica la fecha de la visita." : (amt !== null && (!isFinite(amt) || amt < 0)) ? "El consumo debe ser un monto válido, por ejemplo 45.50." : "";
+  if(msg){ err.textContent = msg; err.hidden = false; return null; }
+  err.hidden = true;
+  var time = $("wt-time").value;
+  return { date:date, time:/^\d{2}:\d{2}$/.test(time) ? time : "", amount:amt === null ? null : Math.round(amt * 100) / 100, consumo:$("wt-consumo").value.trim(), rating:wentStars || null };
+}
+function decideWent(entra){
+  var w = wentId ? wishById(wentId) : null;
+  if(!w || w.status !== "pendiente" || !wishReady()) return;
+  var v = readWent(); if(!v) return;
+  var yes = $("wt-yes"), no = $("wt-no");
+  yes.disabled = true; no.disabled = true;
+  var p = entra ? wantEnter(w, v) : db.doc("wishlist/" + w.id).update({ status:"no", visit:v, decidedAt:new Date().toISOString() });
+  p.then(function(){
+    $("dlg-went").close();
+    toast(entra ? "«" + w.name + "» entró a la lista de sorteo, con su visita." : "«" + w.name + "» quedó como visitado, no entró.");
+  }).catch(fail).then(function(){ yes.disabled = false; no.disabled = false; });
+}
+
+$("wq").addEventListener("input", function(e){ wishQ = e.target.value; renderWish(); });
+Array.prototype.forEach.call(document.querySelectorAll(".chip[data-wfilter]"), function(c){
+  c.addEventListener("click", function(){
+    wishFilter = c.getAttribute("data-wfilter");
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-wfilter]"), function(x){ x.setAttribute("aria-pressed", x === c ? "true" : "false"); });
+    renderWish();
+  });
+});
+$("btn-add-want").addEventListener("click", function(){ if(!wishReady()) return; openWant(null); });
+$("w-list").addEventListener("click", function(e){
+  var a = e.target.closest("[data-w]");
+  if(!a) return;
+  var act = a.getAttribute("data-w"), id = a.getAttribute("data-id");
+  if(act === "open") openWant(id);
+  else if(act === "went") openWent(id);
+});
+$("form-want").addEventListener("submit", saveWant);
+$("w-delete").addEventListener("click", deleteWant);
+$("w-went-btn").addEventListener("click", function(){ if(editWishId) openWent(editWishId); });
+$("w-promote").addEventListener("click", promoteWant);
+$("w-reopen").addEventListener("click", reopenWant);
+$("w-coords").addEventListener("input", resetWantCoordsHelp);
+$("w-name").addEventListener("input", renderWantDup);
+$("wt-stars").addEventListener("click", function(e){ var b = e.target.closest("button[data-star]"); if(b) setWentStars(Number(b.getAttribute("data-star"))); });
+$("form-went").addEventListener("submit", function(ev){ ev.preventDefault(); });
+$("wt-yes").addEventListener("click", function(){ decideWent(true); });
+$("wt-no").addEventListener("click", function(){ decideWent(false); });
+
 /* ---------- eventos ---------- */
 function setTab(t){
   ui.tab = t;
   $("tab-lista").setAttribute("aria-selected", t === "lista" ? "true" : "false");
   $("tab-visitas").setAttribute("aria-selected", t === "visitas" ? "true" : "false");
+  $("tab-conocer").setAttribute("aria-selected", t === "conocer" ? "true" : "false");
   $("panel-lista").hidden = t !== "lista";
   $("panel-visitas").hidden = t !== "visitas";
+  $("panel-conocer").hidden = t !== "conocer";
+  if(t === "conocer") renderWish();
 }
 $("tab-lista").addEventListener("click", function(){ setTab("lista"); });
 $("tab-visitas").addEventListener("click", function(){ setTab("visitas"); });
+$("tab-conocer").addEventListener("click", function(){ setTab("conocer"); });
 $("q").addEventListener("input", function(e){ ui.q = e.target.value; renderList(); });
 $("vq").addEventListener("input", function(e){ ui.vq = e.target.value; renderVisits(); });
 $("btn-gps").addEventListener("click", function(){ if(gpsOn) stopGps(); else askGps(); });
@@ -1241,7 +1580,7 @@ function seedIfEmpty(code){
 
 /* Almacenamiento local con la misma forma que usa la app (collection, doc, onSnapshot). */
 function localDb(){
-  var KEY = "qc-local", data = null, subs = { restaurants:[], visits:[] }, n = 0;
+  var KEY = "qc-local", data = null, subs = { restaurants:[], visits:[], wishlist:[] }, n = 0;
   function copy(x){ return JSON.parse(JSON.stringify(x)); }
   try{ data = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){ data = null; }
   if(!data || typeof data !== "object"){
@@ -1253,6 +1592,7 @@ function localDb(){
   }
   if(!data.restaurants) data.restaurants = {};
   if(!data.visits) data.visits = {};
+  if(!data.wishlist) data.wishlist = {};
   function snap(name){ return { docs:Object.keys(data[name]).map(function(id){ return { id:id, data:function(){ return copy(data[name][id]); } }; }) }; }
   function commit(name){
     try{ localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -1576,6 +1916,7 @@ function listen(){
     got.v = true;
     renderAll(); if($("dlg-rest").open) renderRestVisits();
   }, function(e){ console.error(e); got.v = true; renderVisits(); });
+  listenWish();
 }
 function connect(code){
   var root = fs.collection("groups").doc(code);

@@ -13,9 +13,10 @@ service cloud.firestore {
       allow list, update, delete: if false;
 
       // Datos de la mesa, solo si el código existe:
-      // restaurants y visits (lista y visitas) y sessions (selección grupal).
+      // restaurants y visits (lista y visitas), sessions (selección grupal)
+      // y wishlist (pestaña «Por conocer»).
       match /{col}/{docId} {
-        allow read, write: if (col == 'restaurants' || col == 'visits' || col == 'sessions')
+        allow read, write: if (col == 'restaurants' || col == 'visits' || col == 'sessions' || col == 'wishlist')
           && exists(/databases/$(database)/documents/groups/$(code));
       }
     }
