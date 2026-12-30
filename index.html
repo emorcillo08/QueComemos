@@ -2119,6 +2119,7 @@ function cuShrink(file){
     img.src = url;
   });
 }
+var CU_ESPERA = 5000;
 function cuLeer(file){
   if(!file) return;
   var run = ++cu.run, modo = cu.modo;
@@ -2126,8 +2127,17 @@ function cuLeer(file){
   cuShrink(file).then(function(d){
     if(run !== cu.run) return null;
     cu.foto = d; cuRender();
-    return fetch("/api/leer-cuenta", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ foto:d.split(",")[1], marcas:modo === "marcas" }) })
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw { msg:j.error || "" }; return j; }); });
+    var cuerpo = JSON.stringify({ foto:d.split(",")[1], marcas:modo === "marcas" });
+    function pedir(otra){
+      return fetch("/api/leer-cuenta", { method:"POST", headers:{ "Content-Type":"application/json" }, body:cuerpo })
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+          if(r.ok) return j;
+          /* El lector a veces arranca sin su clave: se intenta una vez más solo, sin gastar lecturas. */
+          if(j.codigo === "sin_clave" && otra) return new Promise(function(s){ setTimeout(s, CU_ESPERA); }).then(function(){ return run === cu.run ? pedir(false) : null; });
+          throw { msg:j.error || "" };
+        }); });
+    }
+    return pedir(true);
   }).then(function(j){
     if(!j || run !== cu.run) return;
     if(!j.lineas || !j.lineas.length) throw { msg:"No encontré consumos en esa foto. Prueba con otra más de cerca y con buena luz." };
