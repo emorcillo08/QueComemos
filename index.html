@@ -2307,7 +2307,8 @@ function cuBanner(){
     h = '<div><b>' + (inn ? "Cuenta de la mesa en curso" : esc(cuRemote.hostName || "Alguien") + " está dividiendo la cuenta") + '</b><span>' + (c.falta.n ? "Falta por marcar " + cuM(c.falta.cons) : "Todo está marcado") + '</span></div><button class="btn btn-primary btn-small" type="button" data-cu="ver">' + (inn ? "Ver" : "Marcar lo mío") + '</button>';
   }
   el.hidden = !h; el.innerHTML = h;
-  $("btn-cuenta-sub").textContent = cu.b && !cu.shared ? "Tienes una cuenta a medias. Toca para seguir" : "Con una foto, cada quien paga lo que consumió";
+  var g = cu.b && !cu.shared ? cuGuardada(cu.b) : null;
+  $("btn-cuenta-sub").textContent = g && !cuCambio(cu.b, g) ? "Tu última cuenta ya está en Visitas. Toca para verla" : cu.b && !cu.shared ? "Tienes una cuenta a medias. Toca para seguir" : "Con una foto, cada quien paga lo que consumió";
 }
 function cuOpenDlg(){ if(!$("dlg-cuenta").open) $("dlg-cuenta").showModal(); cuRender(); }
 function cuVer(){ cu.err = ""; if(cuRemoteIn()){ cu.shared = true; cu.view = "repartir"; } else { cu.shared = false; cu.view = "nombre"; } cuOpenDlg(); }
@@ -2603,7 +2604,7 @@ function listen(){
     visits = snap.docs.map(function(d){ var x = d.data() || {}; return { id:d.id, restaurantId:String(x.restaurantId || ""), date:String(x.date || ""), time:String(x.time || ""), amount:typeof x.amount === "number" ? x.amount : null, consumo:String(x.consumo || ""), rating:Number(x.rating) || 0, cuenta:cuLeida(x.cuenta) }; });
     got.v = true;
     renderAll(); if($("dlg-rest").open) renderRestVisits();
-    if(cu.view === "resultado" && $("dlg-cuenta").open) cuRemoteRender();
+    if(cu.view === "resultado" && $("dlg-cuenta").open) cuRemoteRender(); else cuBanner();
   }, function(e){ console.error(e); got.v = true; renderVisits(); });
   listenWish();
 }
