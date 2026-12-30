@@ -59,9 +59,32 @@ export async function hayCupo(store, ahora = new Date()) {
   throw new Error('contador ocupado');
 }
 
-const no = (status, error) => Response.json({error}, {status, headers: {'Cache-Control': 'no-store'}});
+/* Devuelve la lectura de hoy cuando el modelo no llegó a leer nada. Si no se puede, queda gastada: nunca al revés. */
+export async function devolver(store, ahora = new Date()) {
+  const dia = ahora.toISOString().slice(0, 10), clave = dia.slice(0, 7);
+  for (let i = 0; i < 5; i++) {
+    const x = await store.getWithMetadata(clave, {type: 'json'});
+    const d = x?.data;
+    if (!d?.mes || !d.dias[dia]) return;
+    d.mes--; d.dias[dia]--;
+    if ((await store.setJSON(clave, d, {onlyIfMatch: x.etag})).modified) return;
+    await new Promise(s => setTimeout(s, 50 + Math.random() * 150));
+  }
+}
 
-export async function leer(req, {store, cliente}) {
+/* La clave la entrega Netlify en cada llamada, y a veces (visto minutos después de publicar) llega sin ella. */
+export function credenciales() {
+  if (env('ANTHROPIC_API_KEY')) return {apiKey: env('ANTHROPIC_API_KEY'), baseURL: env('ANTHROPIC_BASE_URL') || undefined};
+  if (env('NETLIFY_AI_GATEWAY_KEY') && env('NETLIFY_AI_GATEWAY_URL')) return {apiKey: env('NETLIFY_AI_GATEWAY_KEY'), baseURL: env('NETLIFY_AI_GATEWAY_URL')};
+  return null;
+}
+
+const no = (status, error, codigo) => Response.json({error, codigo}, {status, headers: {'Cache-Control': 'no-store'}});
+
+export async function leer(req, {store, cliente, clave = credenciales}) {
+  const cred = clave();
+  /* Revisión sin costo: abrir /api/leer-cuenta dice si el lector tiene su clave, sin leer nada ni mostrarla. */
+  if (req.method === 'GET') return Response.json({listo: !!cred}, {headers: {'Cache-Control': 'no-store'}});
   const origen = req.headers.get('origin');
   if (!origen || new URL(origen).host !== new URL(req.url).host) return no(403, 'El lector solo funciona desde la app.');
   const largo = Number(req.headers.get('content-length') || 0);
@@ -70,13 +93,18 @@ export async function leer(req, {store, cliente}) {
   const foto = cuerpo?.foto;
   if (typeof foto !== 'string' || foto.length > MAX_B64 || !/^\/9j\/[A-Za-z0-9+/]+=*$/.test(foto)) return no(400, 'No pude abrir esa imagen. Prueba con otra foto.');
 
+  if (!cred) {
+    console.error('lector sin clave: Netlify no entregó las variables del AI Gateway en esta llamada');
+    return no(503, 'El lector no está disponible en este momento. No es tu foto, y no gastó lecturas. Prueba en unos minutos o escribe la cuenta a mano.', 'sin_clave');
+  }
+
   let sinCupo;
   try { sinCupo = await hayCupo(store()); }
   catch (e) { console.error('contador', e); return no(503, 'El lector no está disponible ahora. Puedes escribir la cuenta a mano.'); }
   if (sinCupo) return no(429, `Se acabaron las lecturas de ${sinCupo === 'mes' ? 'este mes' : 'hoy'}. Puedes escribir la cuenta a mano.`);
 
   try {
-    const r = await cliente().messages.create({
+    const r = await cliente(cred).messages.create({
       model: env('CUENTA_MODELO') || 'claude-sonnet-5-6',
       max_tokens: 12000,
       output_config: {effort: 'low', format: {type: 'json_schema', schema: ESQUEMA}},
@@ -92,17 +120,19 @@ export async function leer(req, {store, cliente}) {
     return Response.json({...d, lineas: d.lineas.slice(0, 150)}, {headers: {'Cache-Control': 'no-store'}});
   } catch (e) {
     console.error('lector', e?.status || '', e?.name || '', e?.message || e);
+    /* Con un error HTTP no hubo lectura que cobrar. Si se agotó el tiempo pudo haberla, así que esa cuenta. */
+    if (e?.status) await devolver(store()).catch(x => console.error('contador', x));
     return no(502, 'El lector no respondió. Prueba otra vez en un momento, o escribe la cuenta a mano.');
   }
 }
 
 export default req => leer(req, {
   store: () => getStore({name: 'cuenta-uso', consistency: 'strong'}),
-  cliente: () => new Anthropic({timeout: 52_000, maxRetries: 0}),
+  cliente: cred => new Anthropic({...cred, timeout: 52_000, maxRetries: 0}),
 });
 
 export const config = {
   path: '/api/leer-cuenta',
-  method: 'POST',
+  method: ['GET', 'POST'],
   rateLimit: {windowLimit: 4, windowSize: 60, aggregateBy: ['ip', 'domain']},
 };

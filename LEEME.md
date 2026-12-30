@@ -11,6 +11,9 @@
   en «Dividir la cuenta». Usa el AI Gateway de Netlify (sin clave propia) y gasta créditos del plan.
   Topes: 12 lecturas al día y 40 al mes; se cambian con las variables `CUENTA_TOPE_DIA` y
   `CUENTA_TOPE_MES` en Netlify (0 apaga el lector; escribir la cuenta a mano sigue funcionando).
+  Una lectura que falla sin llegar al modelo no cuenta. Después de publicar, abre
+  `https://TU-SITIO.netlify.app/api/leer-cuenta`: `{"listo":true}` dice que el lector tiene su clave
+  (no gasta créditos de lectura). Si dice `false`, espera unos minutos y vuelve a abrirla.
 
 ## Pasos
 1. **Firestore**: en la consola de Firebase, proyecto quecomemos-6f8be > Compilación >
