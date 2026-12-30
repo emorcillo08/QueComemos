@@ -7,6 +7,10 @@
 - `firestore.rules` — reglas de seguridad para pegar en Firestore.
 - `cargar-datos.html` + `datos-iniciales.js` — carga única de los 119 restaurantes y 3 visitas.
 - `manifest.json`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` — nombre e ícono al instalarla.
+- `netlify/functions/leer-cuenta.mjs`, `package.json`, `package-lock.json` — función que lee la foto
+  en «Dividir la cuenta». Usa el AI Gateway de Netlify (sin clave propia) y gasta créditos del plan.
+  Topes: 12 lecturas al día y 40 al mes; se cambian con las variables `CUENTA_TOPE_DIA` y
+  `CUENTA_TOPE_MES` en Netlify (0 apaga el lector; escribir la cuenta a mano sigue funcionando).
 
 ## Pasos
 1. **Firestore**: en la consola de Firebase, proyecto quecomemos-6f8be > Compilación >

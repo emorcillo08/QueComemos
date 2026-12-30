@@ -239,6 +239,59 @@ dialog[open]{animation:dlg-in .22s ease-out}
 .tab{white-space:nowrap}
 @media (max-width:400px){ .tab{padding:8px 9px} }
 @media (max-width:340px){ .tab{padding:8px 7px;font-size:.88rem} }
+/* Dividir la cuenta */
+.cu-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:0 10px 30px -24px rgba(35,44,154,.6);transition:border-color .15s ease,transform .12s ease}
+.cu-entry:hover{border-color:var(--brand)}
+.cu-entry:active{transform:scale(.99)}
+.cu-entry svg{flex:none;color:var(--brand)}
+.cu-entry b{display:block}
+.cu-entry span span{color:var(--muted);font-size:.88rem}
+.cu-row{display:grid;grid-template-columns:36px minmax(0,1fr) 72px 26px;gap:5px;align-items:center}
+.cu-row input,.cu-row select,.cu-row textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 7px;width:100%;min-width:0}
+.cu-row textarea{resize:none;overflow:hidden;line-height:1.25;field-sizing:content;display:block}
+.cu-row input.num{text-align:right;font-variant-numeric:tabular-nums}
+.cu-row.duda input,.cu-row.duda textarea{border-color:var(--star);background:color-mix(in srgb,var(--star) 10%,var(--bg))}
+.cu-row.desc{grid-template-columns:minmax(0,1fr) 72px 26px}
+.cu-row.desc select{grid-column:1 / 4}
+.cu-head{color:var(--muted);font-size:.78rem;font-weight:600}
+.cu-del{border:0;background:transparent;color:var(--muted);font-size:1.25rem;line-height:1;padding:8px 4px;border-radius:8px}
+.cu-rows{display:flex;flex-direction:column;gap:8px}
+.cu-check{border-radius:12px;padding:10px 12px;font-size:.92rem;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.cu-check.ok{border-color:var(--focus);color:var(--focus)}
+.cu-check.mal{border-color:var(--star);background:color-mix(in srgb,var(--star) 12%,var(--surface))}
+.cu-who{display:flex;gap:6px;flex-wrap:wrap}
+.cu-who .chip b{font-variant-numeric:tabular-nums}
+.cu-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.cu-item:first-child{border-top:0}
+.cu-item.falta .cu-tag{color:var(--muted)}
+.cu-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cu-tag{color:var(--brand);font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
+.cu-pick{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 14px;font-weight:600;font-size:.88rem;min-width:92px}
+.cu-pick[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--surface)}
+.cu-step{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px}
+.cu-step button{border:0;background:transparent;width:34px;height:34px;border-radius:50%;font-size:1.25rem;line-height:1;color:var(--brand);font-weight:700}
+.cu-step button[disabled]{opacity:.35}
+.cu-step b{min-width:20px;text-align:center;font-variant-numeric:tabular-nums}
+.cu-step.on{border-color:var(--brand)}
+.cu-foot{position:sticky;bottom:0;margin:0 -18px -18px;padding:12px 18px 18px;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;z-index:1}
+.cu-per{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.cu-per-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cu-per-top b{font-family:var(--display);font-weight:800;font-size:1.15rem;overflow-wrap:anywhere}
+.cu-per-top b:last-child{font-size:1.4rem;font-variant-numeric:tabular-nums}
+.cu-lines{list-style:none;margin:0;padding:0;font-size:.9rem;display:flex;flex-direction:column;gap:3px}
+.cu-lines li{display:flex;justify-content:space-between;gap:12px}
+.cu-lines li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cu-lines .sub{color:var(--muted)}
+.cu-lines .sep{border-top:1px solid var(--line);padding-top:4px;margin-top:2px}
+.cu-names{display:grid;grid-template-columns:minmax(72px,auto) 1fr;gap:8px 12px;align-items:center}
+.cu-names input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.cu-add{display:flex;gap:8px}
+.cu-add input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px}
+.cu-spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brand);animation:cu-spin 1s linear infinite;align-self:center}
+@keyframes cu-spin{to{transform:rotate(360deg)}}
+.cu-photo{max-height:180px;border-radius:12px;align-self:center;max-width:100%}
+.cu-tip{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cu-tip input{width:88px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px;text-align:right}
 @media (max-width:420px){
   .grid2{grid-template-columns:1fr}
   .visit{grid-template-columns:1fr auto}
@@ -281,6 +334,13 @@ dialog[open]{animation:dlg-in .22s ease-out}
   </section>
 
   <div class="mesa-banner" id="mesa-banner" hidden></div>
+
+  <div class="mesa-banner" id="cuenta-banner" hidden></div>
+
+  <button class="cu-entry" id="btn-cuenta" type="button">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l1.8 1.4L8.6 3l1.7 1.4L12 3l1.7 1.4L15.4 3l1.8 1.4L19 3v18l-1.8-1.4L15.4 21l-1.7-1.4L12 21l-1.7-1.4L8.6 21l-1.8-1.4L5 21z"></path><path d="M9 9h6M9 13h6"></path></svg>
+    <span><b>Dividir la cuenta</b><span id="btn-cuenta-sub">Con una foto, cada quien paga lo que consumió</span></span>
+  </button>
 
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-lista" aria-selected="true" aria-controls="panel-lista" type="button">Restaurantes</button>
@@ -530,6 +590,13 @@ dialog[open]{animation:dlg-in .22s ease-out}
 <dialog id="dlg-mesa" aria-label="Selección grupal">
   <div class="dlg" id="mesa-body"></div>
 </dialog>
+
+<!-- Dividir la cuenta -->
+<dialog id="dlg-cuenta" aria-label="Dividir la cuenta">
+  <div class="dlg" id="cu-body"></div>
+</dialog>
+<input type="file" id="cu-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="cu-gal" accept="image/*" hidden>
 
 <!-- Código de acceso -->
 <div class="gate" id="gate" hidden>
@@ -1903,6 +1970,478 @@ function mesaConnect(root, code){
   }, function(e){ console.error(e); sessErr = true; gotS = true; sess = null; renderMesaAll(); });
 }
 
+/* ---------- dividir la cuenta ----------
+   La foto la lee la función /api/leer-cuenta (netlify/functions/leer-cuenta.mjs) y vuelve como lista editable.
+   Dos formas: «marcas» (la cuenta ya trae escrito de quién es cada consumo) y «lista» (cada persona marca lo suyo).
+   En un solo teléfono se guarda en localStorage «qc-cuenta». Entre varios teléfonos de una mesa, en
+   groups/{código}/sessions/cuenta, la misma colección de la selección grupal. La foto no se guarda en ningún lado.
+   Montos en centavos. No toca restaurants, visits ni wishlist.
+   cuenta: { modo, lugar, items:[{id,name,qty,total,duda}], desc:[{id,name,amount,item}], tax, service, printed,
+             tip, people:{id:{name,t}}, picks:{itemId:{personaId:unidades}} } */
+/* cuenta-calc:inicio */
+function cuCents(x){ var n = typeof x === "number" ? x : Number(String(x == null ? "" : x).replace(/[^0-9.,-]/g, "").replace(/,(?=\d{3}(\D|$))/g, "").replace(",", ".")); return isFinite(n) ? Math.round(n * 100) : 0; }
+/* Reparte un monto entero en centavos según los pesos, sin perder ni un centavo. Los empates rotan con «giro». */
+function cuReparte(total, pesos, giro){
+  var s = 0, n = pesos.length, out = [], left = total, rest = [];
+  pesos.forEach(function(w){ s += w > 0 ? w : 0; });
+  if(!s) return pesos.map(function(w, i){ return i === n - 1 ? total : 0; });
+  pesos.forEach(function(w, i){
+    var x = w > 0 ? total * w / s : 0, f = Math.floor(x + 1e-7);
+    out.push(f); left -= f;
+    if(w > 0) rest.push({ i:i, r:Math.max(0, x - f), o:(i - (giro || 0) % n + n) % n });
+  });
+  rest.sort(function(a, b){ return Math.abs(a.r - b.r) > 1e-7 ? b.r - a.r : a.o - b.o; });
+  for(var k = 0; left > 0; k++, left--) out[rest[k % rest.length].i]++;
+  return out;
+}
+function cuPeople(b){
+  var p = (b && b.people) || {};
+  return Object.keys(p).map(function(id){ return { id:id, name:String((p[id] && p[id].name) || "Sin nombre"), t:Number(p[id] && p[id].t) || 0 }; })
+    .sort(function(x, y){ return x.t - y.t || (x.id < y.id ? -1 : 1); });
+}
+function cuUnits(b, itemId, pid){ var p = b.picks && b.picks[itemId]; return Math.max(0, Number(p && p[pid]) || 0); }
+/* Reparto completo. El último puesto de cada lista de pesos es «lo que nadie ha marcado». */
+function cuCalc(b){
+  var ppl = cuPeople(b), n = ppl.length, cons = [], per, faltan = 0, items = b.items || [], desc = b.desc || [], ids = {};
+  for(var z = 0; z <= n; z++) cons.push(0);
+  per = ppl.map(function(p){ return { id:p.id, name:p.name, lines:[], cons:0, tax:0, service:0, tip:0, total:0 }; });
+  function suma(parts, sign, label){
+    parts.forEach(function(v, i){ cons[i] += sign * v; if(i < n && (v || (sign > 0 && label.w[i]))) per[i].lines.push({ name:label.name(i), amount:sign * v }); });
+  }
+  items.forEach(function(it, k){
+    ids[it.id] = 1;
+    var q = Math.max(1, Math.round(Number(it.qty) || 1)), w = ppl.map(function(p){ return cuUnits(b, it.id, p.id); });
+    var s = w.reduce(function(a, x){ return a + x; }, 0), who = w.filter(function(x){ return x > 0; }).length, entero = w.every(function(x){ return x === Math.round(x); }), pesos = w.concat(q - s > 1e-6 ? q - s : 0);
+    if(q - s > 1e-6) faltan++;
+    suma(cuReparte(it.total, pesos, k), 1, { w:w, name:function(i){ return s > q + 1e-6 || !entero ? it.name + (q > 1 ? " ×" + q : "") + " (entre " + who + ")" : (w[i] > 1 ? w[i] + " " : "") + it.name; } });
+    desc.forEach(function(d){ if(d.item === it.id) suma(cuReparte(d.amount, pesos, k), -1, { w:w, name:function(){ return d.name; } }); });
+  });
+  desc.forEach(function(d, k){ if(!d.item || !ids[d.item]) suma(cuReparte(d.amount, cons.slice(), k), -1, { w:cons, name:function(){ return d.name; } }); });
+  var sub = cons.reduce(function(a, x){ return a + x; }, 0), tax = b.tax || 0, service = b.service || 0, tip = Math.round(sub * (Number(b.tip) || 0) / 100);
+  var pt = cuReparte(tax, cons, 0), ps = cuReparte(service, cons, 1), pp = cuReparte(tip, cons, 2);
+  per.forEach(function(p, i){ p.cons = cons[i]; p.tax = pt[i]; p.service = ps[i]; p.tip = pp[i]; p.total = cons[i] + pt[i] + ps[i] + pp[i]; });
+  return { per:per, sub:sub, tax:tax, service:service, tip:tip, total:sub + tax + service + tip,
+    falta:{ n:faltan, cons:cons[n], total:cons[n] + pt[n] + ps[n] + pp[n] } };
+}
+/* Compara lo leído con el total impreso. */
+function cuCuadre(b){
+  var c = cuCalc(b), suma = c.sub + c.tax + c.service;
+  return { suma:suma, printed:b.printed || 0, dif:b.printed ? b.printed - suma : null };
+}
+/* Convierte lo que devuelve el lector en una cuenta. En «marcas», cada marca distinta es una persona o grupo
+   y lo que no trae marca queda en un grupo aparte. */
+function cuDeLectura(r, modo){
+  var b = { modo:modo, lugar:String(r.lugar || "").slice(0, 60), items:[], desc:[], tax:cuCents(r.impuesto || 0), service:cuCents(r.servicio || 0), printed:cuCents(r.total || 0), tip:0, people:{}, picks:{}, aviso:"" };
+  var grupos = {}, orden = 0, REST = "resto", sueltos = false;
+  (r.lineas || []).forEach(function(l, k){
+    var id = "i" + (k + 1), q = Math.max(1, Math.round(Number(l.cantidad) || 1)), usados = 0, marcas = modo === "marcas" ? (l.marcas || []) : [], sinNum = marcas.filter(function(m){ return !(m.unidades > 0); }).length;
+    b.items.push({ id:id, name:String(l.nombre || "Consumo").slice(0, 80), qty:q, total:cuCents(l.total || 0), duda:!!l.dudosa });
+    if(modo !== "marcas") return;
+    var pk = {};
+    var conNum = marcas.reduce(function(a, m){ return a + (m.unidades > 0 ? Math.round(m.unidades) : 0); }, 0);
+    marcas.forEach(function(m){
+      var txt = String(m.texto || "").trim(), key = txt.toLowerCase().normalize("NFD").replace(/[^a-z0-9ñ]/g, "");
+      if(!key) return;
+      if(!grupos[key]) { grupos[key] = "g" + (++orden); b.people[grupos[key]] = { name:txt.slice(0, 24), t:orden, marca:txt.slice(0, 24) }; }
+      var u = m.unidades > 0 ? Math.round(m.unidades) : Math.max(1, Math.floor((q - conNum) / sinNum));
+      pk[grupos[key]] = (pk[grupos[key]] || 0) + u; usados += u;
+    });
+    if(usados < q){ pk[REST] = q - usados; sueltos = true; }
+    b.picks[id] = pk;
+  });
+  if(sueltos) b.people[REST] = { name:orden ? "Sin marca" : "Todos", t:999, marca:"" };
+  (r.descuentos || []).forEach(function(d, k){
+    var it = b.items[Number(d.de_linea) - 1];
+    b.desc.push({ id:"d" + (k + 1), name:String(d.nombre || "Descuento").slice(0, 60), amount:Math.abs(cuCents(d.monto || 0)), item:it ? it.id : "" });
+  });
+  /* Hay cuentas con el impuesto ya metido en los precios: ahí el impuesto impreso es solo informativo. */
+  var s = b.items.reduce(function(a, i){ return a + i.total; }, 0) - b.desc.reduce(function(a, d){ return a + d.amount; }, 0) + b.service;
+  if(b.tax && b.printed && Math.abs(s - b.printed) <= 2 && Math.abs(s + b.tax - b.printed) > 2){ b.tax = 0; b.aviso = "El impuesto ya viene dentro de los precios."; }
+  return b;
+}
+/* cuenta-calc:fin */
+
+var CU_KEY = "qc-cuenta", CU_MS = 12 * 60 * 60 * 1000;
+var cu = { view:"inicio", modo:"lista", b:null, sel:"", err:"", foto:"", shared:false, late:false, run:0, arm:"" };
+var cuRef = null, cuRemote = null, cuRemoteErr = false;
+(function(){ try{ var s = JSON.parse(lsGet(CU_KEY) || "null"); if(s && s.b && s.b.items){ cu.b = s.b; cu.view = s.view || "revisar"; cu.sel = s.sel || ""; cu.modo = s.b.modo; } }catch(e){} })();
+function cuM(c){ return money((c || 0) / 100).replace("$-", "-$"); }
+function cuN(u){ return u === Math.round(u) ? String(u) : u.toFixed(1); }
+function cuVal(c){ return c ? (c / 100).toFixed(2) : ""; }
+function cuB(){ return cu.shared ? cuRemote : cu.b; }
+function cuHost(){ return !cu.shared || (!!cuRemote && cuRemote.hostId === myId()); }
+function cuRemoteOpen(){ return !!cuRemote && !!cuRemote.items && sessAge(cuRemote) < CU_MS; }
+function cuRemoteIn(){ return !!(cuRemoteOpen() && cuRemote.people && cuRemote.people[myId()]); }
+function cuNewId(pre){ return pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function cuKeep(){ if(cu.b) lsSet(CU_KEY, JSON.stringify({ b:cu.b, view:cu.view === "leyendo" ? "revisar" : cu.view, sel:cu.sel })); else lsDel(CU_KEY); }
+/* Aplica cambios por ruta («picks.i1.p2»); null borra. En mesa van a Firestore campo por campo,
+   así dos teléfonos que marcan a la vez no se pisan. */
+function cuPut(patch, quiet){
+  var k;
+  if(cu.shared){
+    if(!cuRef || !cuRemoteOpen()) return Promise.resolve();
+    var fp = {}; for(k in patch) fp[k] = patch[k] === null ? firebase.firestore.FieldValue.delete() : patch[k];
+    return cuRef.update(fp).catch(function(e){ console.error(e); toast("No se pudo guardar. Revisa tu conexión y vuelve a intentarlo."); });
+  }
+  for(k in patch){
+    var a = k.split("."), o = cu.b, i;
+    for(i = 0; i < a.length - 1; i++){ if(!o[a[i]] || typeof o[a[i]] !== "object") o[a[i]] = {}; o = o[a[i]]; }
+    if(patch[k] === null) delete o[a[a.length - 1]]; else o[a[a.length - 1]] = patch[k];
+  }
+  cuKeep();
+  if(!quiet) cuRender();
+  return Promise.resolve();
+}
+function cuGo(v){ cu.view = v; cu.err = ""; cu.arm = ""; if(!cu.shared) cuKeep(); cuRender(); $("dlg-cuenta").scrollTop = 0; }
+
+/* ----- foto ----- */
+function cuShrink(file){
+  return new Promise(function(ok, no){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){
+      var max = 2000, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      var d = c.toDataURL("image/jpeg", 0.85); if(d.length > 5500000) d = c.toDataURL("image/jpeg", 0.6);
+      ok(d);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); no(new Error("imagen")); };
+    img.src = url;
+  });
+}
+function cuLeer(file){
+  if(!file) return;
+  var run = ++cu.run, modo = cu.modo;
+  cu.foto = ""; cu.err = ""; cu.view = "leyendo"; cuRender();
+  cuShrink(file).then(function(d){
+    if(run !== cu.run) return null;
+    cu.foto = d; cuRender();
+    return fetch("/api/leer-cuenta", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ foto:d.split(",")[1], marcas:modo === "marcas" }) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw { msg:j.error || "" }; return j; }); });
+  }).then(function(j){
+    if(!j || run !== cu.run) return;
+    if(!j.lineas || !j.lineas.length) throw { msg:"No encontré consumos en esa foto. Prueba con otra más de cerca y con buena luz." };
+    cu.b = cuDeLectura(j, modo); cu.shared = false; cu.sel = ""; cu.foto = "";
+    cuGo("revisar");
+    if(!$("dlg-cuenta").open) toast("La cuenta ya está leída. Toca «Dividir la cuenta» para seguir.");
+  }).catch(function(e){
+    if(run !== cu.run) return;
+    console.error(e);
+    cu.view = "foto"; cu.foto = "";
+    cu.err = (e && e.msg) || (e && e.message === "imagen" ? "No pude abrir esa imagen. Prueba con otra foto." : "No se pudo leer la foto. Revisa tu conexión y prueba otra vez, o escribe la cuenta a mano.");
+    cuRender();
+  });
+}
+function cuMano(){
+  cu.b = { modo:"lista", lugar:"", items:[{ id:"i1", name:"", qty:1, total:0 }], desc:[], tax:0, service:0, printed:0, tip:0, people:{}, picks:{}, aviso:"", mano:true };
+  cu.shared = false; cu.sel = ""; cuGo("revisar");
+}
+
+/* ----- pantallas ----- */
+function cuHead(t, note){ return '<h2>' + t + '</h2>' + (note ? '<p class="note">' + note + '</p>' : ""); }
+function cuErr(){ return cu.err ? '<div class="cu-check mal" role="alert">' + esc(cu.err) + '</div>' : ""; }
+function cuCheckHtml(b){
+  if(!b) return "";
+  var q = cuCuadre(b);
+  if(q.dif === null) return '<div class="cu-check">Suma: ' + cuM(q.suma) + '. Si escribes el total impreso, te digo si cuadra.</div>';
+  if(Math.abs(q.dif) <= 2) return '<div class="cu-check ok">Cuadra con el total impreso: ' + cuM(q.printed) + '</div>';
+  return '<div class="cu-check mal">La lista suma ' + cuM(q.suma) + ' y la cuenta dice ' + cuM(q.printed) + '. ' + (q.dif > 0 ? "Faltan " + cuM(q.dif) : "Sobran " + cuM(-q.dif)) + ': revisa los consumos, el impuesto y los descuentos.</div>';
+}
+function cuViewInicio(){
+  return cuHead("Dividir la cuenta", "La foto se convierte en una lista. El impuesto, los descuentos y la propina se reparten según lo que consumió cada quien.") + cuErr() +
+    '<button class="gate-opt" type="button" data-cu="modo" data-v="marcas"><b>La cuenta ya está marcada</b><span>Escribe en el papel una letra o un nombre junto a cada consumo y toma la foto. Sale el total de cada grupo.</span></button>' +
+    '<button class="gate-opt" type="button" data-cu="modo" data-v="lista"><b>Cada quien marca lo suyo</b><span>Toma la foto de la cuenta y cada persona elige en la lista lo que consumió.</span></button>' +
+    '<div class="dlg-actions"><button class="gate-link" type="button" data-cu="mano">Escribirla a mano, sin foto</button><span class="right"><button class="btn" type="button" data-close>Cerrar</button></span></div>';
+}
+function cuViewFoto(){
+  return (cu.modo === "marcas"
+      ? cuHead("Foto de la cuenta marcada", "Pon una letra o un nombre al lado de cada consumo. Lo que dejes sin marca queda en un grupo aparte. Si de dos platos solo uno es tuyo, escribe el número: «1 Ana».")
+      : cuHead("Foto de la cuenta", "Que se vea completa, de cerca y con buena luz.")) + cuErr() +
+    '<button class="btn btn-primary" type="button" data-cu="cam" style="justify-content:center;padding:14px">Tomar la foto</button>' +
+    '<button class="btn" type="button" data-cu="gal" style="justify-content:center;padding:12px">Elegir una foto del teléfono</button>' +
+    '<p class="note">La foto se envía a un lector de imágenes para sacar la lista. La app no la guarda.</p>' +
+    '<div class="dlg-actions"><button class="btn" type="button" data-cu="ir" data-v="inicio">Volver</button><span class="right"><button class="gate-link" type="button" data-cu="mano">Escribirla a mano</button></span></div>';
+}
+function cuViewLeyendo(){
+  return cuHead("Leyendo la cuenta…", "Puede tardar hasta un minuto. Después podrás corregir lo que haga falta.") +
+    (cu.foto ? '<img class="cu-photo" alt="Foto de la cuenta" src="' + cu.foto + '">' : "") + '<div class="cu-spin" role="status" aria-label="Leyendo"></div>' +
+    '<div class="dlg-actions"><button class="btn" type="button" data-cu="parar">Cancelar</button></div>';
+}
+function cuItemRow(it){
+  return '<div class="cu-row' + (it.duda ? " duda" : "") + '" data-item="' + esc(it.id) + '">' +
+    '<input class="num" data-f="qty" inputmode="numeric" aria-label="Cantidad" value="' + esc(it.qty) + '">' +
+    '<textarea data-f="name" rows="' + (it.name.length > 14 ? 2 : 1) + '" maxlength="80" aria-label="Consumo" placeholder="Consumo">' + esc(it.name) + '</textarea>' +
+    '<input class="num" data-f="total" inputmode="decimal" aria-label="Total de ' + esc(it.name || "este consumo") + '" placeholder="0.00" value="' + cuVal(it.total) + '">' +
+    '<button class="cu-del" type="button" data-cu="quitar" data-id="' + esc(it.id) + '" aria-label="Quitar ' + esc(it.name || "consumo") + '">×</button></div>';
+}
+function cuDescRow(d, b){
+  return '<div class="cu-row desc" data-desc="' + esc(d.id) + '">' +
+    '<input data-f="name" maxlength="60" aria-label="Descuento" value="' + esc(d.name) + '">' +
+    '<input class="num" data-f="amount" inputmode="decimal" aria-label="Monto del descuento" placeholder="0.00" value="' + cuVal(d.amount) + '">' +
+    '<button class="cu-del" type="button" data-cu="quitar-desc" data-id="' + esc(d.id) + '" aria-label="Quitar descuento">×</button>' +
+    '<select data-f="item" aria-label="A qué consumo se aplica"><option value="">Se reparte entre todos</option>' +
+    b.items.map(function(i){ return '<option value="' + esc(i.id) + '"' + (d.item === i.id ? " selected" : "") + '>Solo a: ' + esc(i.name || "Consumo") + '</option>'; }).join("") + '</select></div>';
+}
+function cuViewRevisar(b){
+  var dudas = b.items.filter(function(i){ return i.duda; }).length;
+  return cuHead(b.mano ? "Escribe la cuenta" : "Revisa lo que leí", (b.mano ? "Un renglón por consumo, con el total de ese renglón." : "Corrige lo que haga falta antes de repartir." + (dudas ? " Los renglones en amarillo se leían mal." : "")) + (b.aviso ? " " + esc(b.aviso) : "")) +
+    '<div id="cu-check">' + cuCheckHtml(b) + '</div>' +
+    '<div class="cu-rows"><div class="cu-row cu-head"><span>Cant.</span><span>Consumo</span><span style="text-align:right">Total</span><span></span></div>' + b.items.map(cuItemRow).join("") + '</div>' +
+    '<button class="btn btn-small" type="button" data-cu="mas" style="align-self:flex-start">+ Agregar consumo</button>' +
+    (b.desc.length ? '<h3>Descuentos</h3><div class="cu-rows">' + b.desc.map(function(d){ return cuDescRow(d, b); }).join("") + '</div>' : "") +
+    '<button class="btn btn-small" type="button" data-cu="mas-desc" style="align-self:flex-start">+ Agregar descuento</button>' +
+    '<div class="grid2"><label class="field"><span>Impuesto ($)</span><input data-b="tax" inputmode="decimal" placeholder="0.00" value="' + cuVal(b.tax) + '"></label>' +
+    '<label class="field"><span>Servicio ya incluido ($)</span><input data-b="service" inputmode="decimal" placeholder="0.00" value="' + cuVal(b.service) + '"></label></div>' +
+    '<button class="btn btn-small" type="button" data-cu="siete" style="align-self:flex-start">Calcular 7% de impuesto</button>' +
+    '<div class="grid2"><label class="field"><span>Total impreso ($)</span><input data-b="printed" inputmode="decimal" placeholder="0.00" value="' + cuVal(b.printed) + '"></label>' +
+    '<label class="field"><span>Lugar (opcional)</span><input data-b="lugar" maxlength="60" value="' + esc(b.lugar) + '"></label></div>' +
+    '<div class="cu-foot"><div class="dlg-actions">' + (cu.shared ? "" : '<button class="btn btn-small" type="button" data-cu="nueva">' + (cu.arm === "nueva" ? "Confirmar: empezar de cero" : "Empezar de cero") + '</button>') +
+    '<span class="right"><button class="btn btn-primary" type="button" data-cu="listo">Siguiente</button></span></div></div>';
+}
+/* Solo en mesa compartida y en «cada quien marca lo suyo»: en este teléfono o en el de cada quien. */
+function cuViewDonde(){
+  return cuHead("¿Dónde van a marcar?", "Mesa " + esc(mesaCode) + ".") + cuErr() +
+    '<button class="gate-opt" type="button" data-cu="aqui"><b>En este teléfono</b><span>Se lo van pasando, o tú marcas lo de cada quien.</span></button>' +
+    '<button class="gate-opt" type="button" data-cu="varios"><b>Cada quien en su teléfono</b><span>A los demás de la mesa les sale un aviso en la app para entrar y marcar lo suyo.</span></button>' +
+    '<div class="dlg-actions"><button class="btn" type="button" data-cu="ir" data-v="revisar">Volver</button></div>';
+}
+function cuViewNombre(){
+  var join = cuRemoteOpen();
+  return cuHead(join ? "Marca lo que consumiste" : "Tu nombre en la mesa", join ? esc(cuRemote.hostName || "Alguien") + " abrió la cuenta" + (cuRemote.lugar ? " de " + esc(cuRemote.lugar) : "") + " en la mesa " + esc(mesaCode) + "." : "Todos los que tengan el código de la mesa " + esc(mesaCode) + " podrán ver esta cuenta hasta que la termines.") + cuErr() +
+    '<label class="field" for="cu-name"><span>Tu nombre</span><input id="cu-name" type="text" maxlength="24" autocomplete="off" value="' + esc(mesaUi.name) + '"></label>' +
+    '<div class="dlg-actions"><button class="btn" type="button" ' + (join ? "data-close" : 'data-cu="ir" data-v="donde"') + '>' + (join ? "Ahora no" : "Volver") + '</button><span class="right"><button class="btn btn-primary" type="button" data-cu="' + (join ? "entrar" : "abrir") + '">' + (join ? "Entrar" : "Abrir para la mesa") + '</button></span></div>';
+}
+function cuWho(b, it){
+  var q = Math.max(1, it.qty), tot = 0, a = cuPeople(b).map(function(p){ var u = cuUnits(b, it.id, p.id); tot += u; return u ? p.name + (q > 1 ? " " + cuN(u) : "") : ""; }).filter(Boolean);
+  return { txt:!a.length ? "Sin marcar" : a.join(" · ") + (q - tot > 1e-6 ? " · falta" + (q - tot === 1 ? " 1" : "n " + cuN(q - tot)) : tot > q + 1e-6 || (q === 1 && a.length > 1) ? " · se reparte entre " + (q > 1 ? cuN(tot) + " partes" : a.length) : ""), falta:q - tot > 1e-6 };
+}
+function cuSel(b){
+  var ppl = cuPeople(b), tiene = function(id){ return ppl.some(function(p){ return p.id === id; }); };
+  if(tiene(cu.sel)) return cu.sel;
+  /* En mesa nunca se cae por defecto en otra persona: sería marcar a nombre ajeno. */
+  if(cu.shared) return tiene(myId()) ? (cu.sel = myId()) : "";
+  return (cu.sel = ppl[0] ? ppl[0].id : "");
+}
+function cuViewRepartir(b){
+  var ppl = cuPeople(b), sel = cuSel(b), c = cuCalc(b), me = ppl.filter(function(p){ return p.id === sel; })[0], marcas = b.modo === "marcas" && !cu.shared, h;
+  h = marcas ? cuHead("¿De quién es cada marca?", "Ponle nombre a cada una y corrige abajo lo que haya quedado mal.")
+    : cu.shared ? cuHead("Marca lo que consumiste", "Si algo lo compartieron, que lo marque cada uno.")
+    : cuHead("¿Quién consumió qué?", "Agrega a las personas o grupos, toca un nombre y marca lo suyo. Si algo lo compartieron, márcalo en cada uno.");
+  if(marcas) h += '<div class="cu-names">' + ppl.map(function(p){ var m = b.people[p.id].marca; return '<b>' + (m ? "«" + esc(m) + "»" : m === "" ? "Sin marca" : "Agregado") + '</b><input data-person="' + esc(p.id) + '" maxlength="24" autocomplete="off" aria-label="Nombre para ' + esc(m || "sin marca") + '" value="' + esc(p.name) + '">'; }).join("") + '</div>';
+  h += '<div class="cu-who" role="group" aria-label="Personas o grupos">' + c.per.map(function(p){ return '<button class="chip" type="button" data-cu="sel" data-id="' + esc(p.id) + '" aria-pressed="' + (p.id === sel) + '">' + esc(p.name) + (cu.shared && p.id === myId() ? " (tú)" : "") + ' <b>' + cuM(p.cons) + '</b></button>'; }).join("") + '</div>';
+  h += '<div class="cu-add"><input id="cu-new" maxlength="24" autocomplete="off" placeholder="' + (cu.shared ? "Alguien sin teléfono" : "Nombre de la persona o grupo") + '" aria-label="Agregar persona o grupo"><button class="btn btn-small" type="button" data-cu="persona">Agregar</button></div>';
+  if(me) h += '<h3>Marcando lo de ' + esc(me.name) + '</h3><div>' + b.items.map(function(it){
+    var q = Math.max(1, it.qty), u = cuUnits(b, it.id, sel), w = cuWho(b, it), id = esc(it.id);
+    return '<div class="cu-item' + (w.falta ? " falta" : "") + '"><span class="cu-main"><span class="row-name">' + (q > 1 ? q + " " : "") + esc(it.name || "Consumo") + '</span><span class="row-meta">' + cuM(it.total) + (q > 1 ? " · " + cuM(it.total / q) + " c/u" : "") + '</span><span class="cu-tag">' + esc(w.txt) + '</span></span>' +
+      (q > 1 ? '<span class="cu-step' + (u ? " on" : "") + '"><button type="button" data-cu="menos" data-id="' + id + '" aria-label="Quitar uno"' + (u ? "" : " disabled") + '>−</button><b>' + cuN(u) + '</b><button type="button" data-cu="uno" data-id="' + id + '" aria-label="Agregar uno">+</button></span>'
+        : '<button class="cu-pick" type="button" data-cu="toca" data-id="' + id + '" aria-pressed="' + (u ? "true" : "false") + '">' + (u ? "Marcado" : "Marcar") + '</button>') + '</div>';
+  }).join("") + '</div>' + (cuHost() && (ppl.length > 1 || !cu.shared) && !(cu.shared && sel === myId()) ? '<button class="gate-link" type="button" data-cu="sacar" data-id="' + esc(sel) + '">' + (cu.arm === "sacar" ? "Confirmar: quitar a " : "Quitar a ") + esc(me.name) + '</button>' : "");
+  else h += '<p class="state">' + (cu.shared ? "Entrando a la cuenta…" : "Agrega al menos una persona o grupo para empezar.") + '</p>';
+  return h + '<div class="cu-foot"><span class="note">' + (c.falta.n ? "Falta por marcar: " + c.falta.n + (c.falta.n === 1 ? " consumo" : " consumos") + ", " + cuM(c.falta.cons) : "Todo está marcado.") + '</span><div class="dlg-actions">' +
+    (cuHost() ? '<button class="btn btn-small" type="button" data-cu="ir" data-v="revisar">Corregir la lista</button>' : '<button class="btn btn-small" type="button" data-close>Cerrar</button>') +
+    '<span class="right"><button class="btn btn-primary" type="button" data-cu="ir" data-v="resultado"' + (ppl.length ? "" : " disabled") + '>Ver totales</button></span></div></div>';
+}
+function cuViewResultado(b){
+  var c = cuCalc(b), tip = Number(b.tip) || 0, std = [0, 10, 15, 20];
+  var h = cuHead("Lo que paga cada uno", (b.lugar ? esc(b.lugar) + " · " : "") + "Total " + cuM(c.total)) +
+    (c.falta.n ? '<div class="cu-check mal">Faltan ' + cuM(c.falta.total) + ' por repartir: ' + (c.falta.n === 1 ? "un consumo no está marcado" : c.falta.n + " consumos no están marcados") + ' del todo. <button class="gate-link" type="button" data-cu="entre-todos">Repartirlo entre todos</button></div>' : "") +
+    '<div class="field"><span>Propina' + (b.service ? " (la cuenta ya trae servicio)" : "") + '</span><div class="cu-tip">' + std.map(function(t){ return '<button class="chip" type="button" data-cu="propina" data-v="' + t + '" aria-pressed="' + (t === tip) + '">' + (t ? t + "%" : "Sin propina") + '</button>'; }).join("") +
+    '<label><span class="sr">Otro porcentaje</span><input data-b="tip" inputmode="decimal" placeholder="Otro %" value="' + (std.indexOf(tip) < 0 ? tip : "") + '"></label></div></div>';
+  h += c.per.map(function(p){
+    function li(n, v, k){ return '<li class="' + (k || "") + '"><span>' + esc(n) + '</span><span>' + cuM(v) + '</span></li>'; }
+    return '<div class="cu-per"><div class="cu-per-top"><b>' + esc(p.name) + '</b><b>' + cuM(p.total) + '</b></div><ul class="cu-lines">' +
+      (p.lines.length ? p.lines.map(function(l){ return li(l.name, l.amount); }).join("") : '<li class="sub"><span>Sin consumos marcados</span><span></span></li>') +
+      li("Consumo", p.cons, "sub sep") + (c.tax ? li("Impuesto", p.tax, "sub") : "") + (c.service ? li("Servicio", p.service, "sub") : "") + (c.tip ? li("Propina " + tip + "%", p.tip, "sub") : "") + '</ul></div>';
+  }).join("");
+  return h + '<div class="cu-foot"><div class="dlg-actions"><button class="btn btn-small" type="button" data-cu="ir" data-v="repartir">Volver a marcar</button>' +
+    '<span class="right"><button class="btn btn-primary" type="button" data-cu="compartir">Compartir</button></span></div>' +
+    (cuHost() ? '<button class="gate-link" type="button" data-cu="terminar">' + (cu.arm === "terminar" ? "Confirmar: borrar esta cuenta" : "Terminar y borrar esta cuenta") + '</button>' : "") + '</div>';
+}
+function cuTexto(b){
+  var c = cuCalc(b), tip = Number(b.tip) || 0;
+  return ["Cuenta" + (b.lugar ? " de " + b.lugar : "") + ": " + cuM(c.total)].concat(c.per.map(function(p){
+    return "\n" + p.name + ": " + cuM(p.total) + "\n" + p.lines.map(function(l){ return "- " + l.name + ": " + cuM(l.amount); }).concat([c.tax ? "- Impuesto: " + cuM(p.tax) : "", c.service ? "- Servicio: " + cuM(p.service) : "", c.tip ? "- Propina " + tip + "%: " + cuM(p.tip) : ""]).filter(Boolean).join("\n");
+  }), c.falta.n ? ["\nSin repartir: " + cuM(c.falta.total)] : []).join("\n");
+}
+function cuCompartir(){
+  var t = cuTexto(cuB());
+  function copia(){ return navigator.clipboard.writeText(t).then(function(){ toast("Detalle copiado. Pégalo donde quieras."); }); }
+  var p = navigator.share ? navigator.share({ text:t }).catch(function(e){ if(e && e.name === "AbortError") return; return copia(); }) : Promise.resolve().then(copia);
+  p.catch(function(e){ console.error(e); toast("Este navegador no dejó compartir el detalle."); });
+}
+function cuRender(){
+  cuBanner();
+  var body = $("cu-body"), b = cuB(), v = cu.view;
+  if(!$("dlg-cuenta").open) return;
+  if(cu.shared && !b){ cu.shared = false; cu.view = v = cu.b ? "revisar" : "inicio"; b = cu.b; toast("Esa cuenta ya se terminó."); }
+  if(!b && ["revisar", "donde", "repartir", "resultado"].indexOf(v) >= 0) v = cu.view = "inicio";
+  if(v === "nombre" && !b && !cuRemoteOpen()) v = cu.view = "inicio";
+  body.innerHTML = v === "foto" ? cuViewFoto() : v === "leyendo" ? cuViewLeyendo() : v === "revisar" ? cuViewRevisar(b) : v === "donde" ? cuViewDonde() : v === "nombre" ? cuViewNombre() : v === "repartir" ? cuViewRepartir(b) : v === "resultado" ? cuViewResultado(b) : cuViewInicio();
+}
+/* Mientras alguien escribe, lo que llega de otros teléfonos espera a que termine. */
+function cuRemoteRender(){
+  var a = document.activeElement;
+  if(cu.shared && $("dlg-cuenta").open && a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && $("cu-body").contains(a)){ cu.late = true; cuBanner(); return; }
+  cu.late = false; cuRender();
+}
+function cuBanner(){
+  var el = $("cuenta-banner"), h = "";
+  if(cuRemoteOpen()){
+    var c = cuCalc(cuRemote), inn = cuRemoteIn();
+    h = '<div><b>' + (inn ? "Cuenta de la mesa en curso" : esc(cuRemote.hostName || "Alguien") + " está dividiendo la cuenta") + '</b><span>' + (c.falta.n ? "Falta por marcar " + cuM(c.falta.cons) : "Todo está marcado") + '</span></div><button class="btn btn-primary btn-small" type="button" data-cu="ver">' + (inn ? "Ver" : "Marcar lo mío") + '</button>';
+  }
+  el.hidden = !h; el.innerHTML = h;
+  $("btn-cuenta-sub").textContent = cu.b && !cu.shared ? "Tienes una cuenta a medias. Toca para seguir" : "Con una foto, cada quien paga lo que consumió";
+}
+function cuOpenDlg(){ if(!$("dlg-cuenta").open) $("dlg-cuenta").showModal(); cuRender(); }
+function cuVer(){ cu.err = ""; if(cuRemoteIn()){ cu.shared = true; cu.view = "repartir"; } else { cu.shared = false; cu.view = "nombre"; } cuOpenDlg(); }
+function cuEntrada(){
+  cu.err = ""; cu.arm = "";
+  if(cu.view !== "leyendo"){
+    if(cuRemoteIn() && !cu.b){ cuVer(); return; }
+    cu.shared = false;
+    if(!cu.b) cu.view = "inicio"; else if(["revisar", "repartir", "resultado"].indexOf(cu.view) < 0) cu.view = "revisar";
+  }
+  cuOpenDlg();
+}
+function cuNombre(){
+  var name = $("cu-name").value.trim().slice(0, 24);
+  mesaUi.name = name;
+  if(!name){ cu.err = "Escribe tu nombre."; cuRender(); return ""; }
+  lsSet("qc-name", name); return name;
+}
+function cuOcupada(){ return "La mesa ya tiene una cuenta abierta" + (cuRemote && cuRemote.hostName ? " por " + cuRemote.hostName : "") + ". Termínenla primero, o marquen esta en un solo teléfono."; }
+function cuFalla(e){
+  console.error(e);
+  cu.err = e && e.ocupada ? cuOcupada() : e && e.code === "permission-denied" ? "Esta mesa todavía no tiene habilitado compartir entre teléfonos: faltan las reglas nuevas de Firestore. Puedes marcar todo en este teléfono." : "No se pudo compartir con la mesa. Revisa tu conexión y vuelve a intentarlo.";
+  cuRender();
+}
+function cuAbrir(){
+  var name = cuNombre(); if(!name || !cu.b) return;
+  var me = myId(), d = JSON.parse(JSON.stringify(cu.b));
+  d.people = {}; d.people[me] = { name:name, t:1 };
+  cuPeople(cu.b).forEach(function(p, i){ if(p.name.toLowerCase() !== name.toLowerCase()) d.people[p.id] = { name:p.name, t:i + 2 }; else Object.keys(d.picks).forEach(function(k){ if(d.picks[k][p.id]){ d.picks[k][me] = d.picks[k][p.id]; delete d.picks[k][p.id]; } }); });
+  d.hostId = me; d.hostName = name; d.createdAt = new Date().toISOString();
+  fs.runTransaction(function(tx){
+    return tx.get(cuRef).then(function(snap){
+      var x = snap.exists ? snap.data() : null;
+      if(x && x.items && sessAge(x) < CU_MS) throw { ocupada:true };
+      tx.set(cuRef, d);
+    });
+  }).then(function(){ cuRemote = d; cu.shared = true; cu.b = null; cu.sel = me; cuKeep(); cuGo("repartir"); }).catch(cuFalla);
+}
+function cuEntrar(){
+  var name = cuNombre(); if(!name) return;
+  var p = {}; p["people." + myId()] = { name:name, t:Date.now() };
+  cuRef.update(p).then(function(){ cu.shared = true; cu.sel = myId(); cuGo("repartir"); }).catch(cuFalla);
+}
+function cuTerminar(){
+  if(cu.arm !== "terminar"){ cu.arm = "terminar"; cuRender(); return; }
+  cu.arm = "";
+  if(cu.shared){ cu.shared = false; cu.view = "inicio"; $("dlg-cuenta").close(); cuRef.delete().then(function(){ toast("Cuenta terminada."); }).catch(cuFalla); return; }
+  cu.b = null; cu.view = "inicio"; cu.sel = ""; cuKeep(); $("dlg-cuenta").close(); cuBanner(); toast("Cuenta terminada.");
+}
+function cuPersona(){
+  var inp = $("cu-new"), name = inp.value.trim().slice(0, 24), b = cuB();
+  if(!name){ inp.focus(); return; }
+  if(cuPeople(b).some(function(p){ return p.name.toLowerCase() === name.toLowerCase(); })){ toast("Ya hay alguien con ese nombre."); return; }
+  var id = cuNewId("x"), p = {}; p["people." + id] = { name:name, t:Date.now() };
+  cu.sel = id; inp.blur(); cuPut(p);
+}
+function cuUnidad(id, d){
+  var b = cuB(), sel = cuSel(b), u = Math.max(0, (d > 0 ? Math.floor(cuUnits(b, id, sel) + 1e-6) : Math.ceil(cuUnits(b, id, sel) - 1e-6)) + d), p = {};
+  if(!sel) return;
+  p["picks." + id + "." + sel] = u || null; cuPut(p);
+}
+/* Lo que nadie marcó se reparte por igual entre todos. */
+function cuEntreTodos(){
+  var b = cuB(), ppl = cuPeople(b), p = {};
+  if(!ppl.length) return;
+  b.items.forEach(function(it){
+    var q = Math.max(1, it.qty), tot = ppl.reduce(function(a, x){ return a + cuUnits(b, it.id, x.id); }, 0);
+    if(q - tot > 1e-6) ppl.forEach(function(x){ p["picks." + it.id + "." + x.id] = cuUnits(b, it.id, x.id) + (q - tot) / ppl.length; });
+  });
+  cuPut(p);
+}
+/* Lee los campos de «Revisa lo que leí» y guarda sin volver a dibujar, para no perder el teclado. */
+function cuCampo(t){
+  var b = cuB(); if(!b) return;
+  var f = t.getAttribute("data-f"), k = t.getAttribute("data-b"), pid = t.getAttribute("data-person"), p = {}, v = t.value.replace(/\s+/g, " ").trim(), row;
+  if(pid){ if(!v) { t.value = b.people[pid].name; return; } p["people." + pid + ".name"] = v.slice(0, 24); cuPut(p, true); var chip = $("cu-body").querySelector('[data-cu="sel"][data-id="' + pid + '"]'); if(chip) chip.firstChild.textContent = v + " "; return; }
+  if(k === "tip"){ var n = Math.min(100, Math.max(0, Number(v.replace(",", ".")) || 0)); cuPut({ tip:n }); return; }
+  if(k){ p[k] = k === "lugar" ? v : Math.max(0, cuCents(v)); if(k !== "lugar") t.value = cuVal(p[k]); }
+  else if(f && (row = t.closest("[data-item]"))){
+    p.items = b.items.map(function(i){ if(i.id !== row.getAttribute("data-item")) return i; var o = { id:i.id, name:i.name, qty:i.qty, total:i.total, duda:false }; o[f] = f === "name" ? v : f === "qty" ? Math.min(99, Math.max(1, Math.round(Number(v.replace(",", ".")) || 1))) : Math.max(0, cuCents(v)); if(f === "qty") t.value = o.qty; if(f === "total") t.value = cuVal(o.total); return o; });
+    row.classList.remove("duda");
+  } else if(f && (row = t.closest("[data-desc]"))){
+    p.desc = b.desc.map(function(d){ if(d.id !== row.getAttribute("data-desc")) return d; var o = { id:d.id, name:d.name, amount:d.amount, item:d.item }; o[f] = f === "amount" ? Math.abs(cuCents(v)) : v; if(f === "amount") t.value = cuVal(o.amount); return o; });
+  } else return;
+  var merged = {}, j; for(j in b) merged[j] = b[j]; for(j in p) merged[j] = p[j];
+  cuPut(p, true);
+  if($("cu-check")) $("cu-check").innerHTML = cuCheckHtml(merged);
+}
+function cuListo(){
+  var b = cuB(), ok = b.items.filter(function(i){ return i.name || i.total; });
+  if(!ok.length){ toast("Escribe al menos un consumo."); return; }
+  if(ok.length !== b.items.length) cuPut({ items:ok }, true);
+  cuGo(!cu.shared && b.modo === "lista" && cuRef && !cuRemoteErr && !cuPeople(b).length ? "donde" : "repartir");
+}
+function cuClick(e){
+  var a = e.target.closest("[data-cu]"); if(!a) return;
+  var act = a.getAttribute("data-cu"), id = a.getAttribute("data-id"), v = a.getAttribute("data-v"), b = cuB(), p = {};
+  if(act !== cu.arm) { if(cu.arm && ["nueva", "sacar", "terminar"].indexOf(act) < 0) cu.arm = ""; }
+  if(act === "ver") cuVer();
+  else if(act === "modo"){ cu.modo = v; cuGo("foto"); }
+  else if(act === "cam") $("cu-cam").click();
+  else if(act === "gal") $("cu-gal").click();
+  else if(act === "parar"){ cu.run++; cu.foto = ""; cuGo("foto"); }
+  else if(act === "mano") cuMano();
+  else if(act === "ir") cuGo(v);
+  else if(act === "nueva"){ if(cu.arm !== "nueva"){ cu.arm = "nueva"; cuRender(); return; } cu.b = null; cu.sel = ""; cuGo("inicio"); }
+  else if(act === "listo") cuListo();
+  else if(act === "varios"){ if(cuRemoteOpen()){ cu.err = cuOcupada(); cuRender(); } else cuGo("nombre"); }
+  else if(act === "aqui") cuGo("repartir");
+  else if(act === "abrir") cuAbrir();
+  else if(act === "entrar") cuEntrar();
+  else if(act === "mas"){ p.items = b.items.concat([{ id:cuNewId("i"), name:"", qty:1, total:0 }]); cuPut(p).then(function(){ var r = $("cu-body").querySelectorAll("[data-item]"); if(r.length) r[r.length - 1].querySelector('[data-f="name"]').focus(); }); }
+  else if(act === "quitar"){ p.items = b.items.filter(function(i){ return i.id !== id; }); p["picks." + id] = null; p.desc = b.desc.map(function(d){ return d.item === id ? { id:d.id, name:d.name, amount:d.amount, item:"" } : d; }); cuPut(p); }
+  else if(act === "mas-desc"){ p.desc = b.desc.concat([{ id:cuNewId("d"), name:"Descuento", amount:0, item:"" }]); cuPut(p); }
+  else if(act === "quitar-desc"){ p.desc = b.desc.filter(function(d){ return d.id !== id; }); cuPut(p); }
+  else if(act === "siete"){ p.tax = Math.round(cuCalc(b).sub * 0.07); cuPut(p); }
+  else if(act === "sel"){ cu.sel = id; cu.arm = ""; cuRender(); }
+  else if(act === "persona") cuPersona();
+  else if(act === "sacar"){ if(cu.arm !== "sacar"){ cu.arm = "sacar"; cuRender(); return; } cu.arm = ""; p["people." + id] = null; b.items.forEach(function(i){ if(cuUnits(b, i.id, id)) p["picks." + i.id + "." + id] = null; }); cu.sel = ""; cuPut(p); }
+  else if(act === "toca") cuUnidad(id, cuUnits(b, id, cuSel(b)) ? -99 : 1);
+  else if(act === "uno") cuUnidad(id, 1);
+  else if(act === "menos") cuUnidad(id, -1);
+  else if(act === "propina") cuPut({ tip:Number(v) });
+  else if(act === "entre-todos") cuEntreTodos();
+  else if(act === "compartir") cuCompartir();
+  else if(act === "terminar") cuTerminar();
+}
+$("btn-cuenta").addEventListener("click", cuEntrada);
+$("cuenta-banner").addEventListener("click", cuClick);
+$("cu-body").addEventListener("click", cuClick);
+$("cu-body").addEventListener("change", function(e){ cuCampo(e.target); });
+$("cu-body").addEventListener("focusout", function(){ if(cu.late) setTimeout(function(){ if(cu.late) cuRemoteRender(); }, 300); });
+$("cu-body").addEventListener("keydown", function(e){
+  if(e.key !== "Enter" || !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  e.preventDefault();
+  if(e.target.id === "cu-new") cuPersona();
+  else if(e.target.id === "cu-name"){ if(cuRemoteOpen()) cuEntrar(); else cuAbrir(); }
+  else e.target.blur();
+});
+["cu-cam", "cu-gal"].forEach(function(id){ $(id).addEventListener("change", function(e){ var f = e.target.files && e.target.files[0]; e.target.value = ""; cuLeer(f); }); });
+function cuentaConnect(root){
+  cuRef = root.collection("sessions").doc("cuenta");
+  cuRef.onSnapshot(function(snap){
+    cuRemote = snap.exists ? (snap.data() || null) : null; cuRemoteErr = false;
+    cuRemoteRender();
+  }, function(e){ console.error(e); cuRemote = null; cuRemoteErr = true; cuRender(); });
+}
+cuBanner();
+
 function listen(){
   var slowTimer = setTimeout(function(){ if(!got.r){ status = "slow"; renderAll(); } }, 10000);
   db.collection("restaurants").onSnapshot(function(snap){
@@ -1926,6 +2465,7 @@ function connect(code){
   };
   setModeBar("Modo compartido");
   mesaConnect(root, code);
+  cuentaConnect(root);
   listen();
 }
 function startLocal(){

@@ -1,0 +1,9 @@
+{
+  "name": "que-comemos",
+  "private": true,
+  "description": "Solo para la función que lee la foto de la cuenta. La app sigue siendo index.html, sin compilar.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@netlify/blobs": "^11.1.15"
+  }
+}
